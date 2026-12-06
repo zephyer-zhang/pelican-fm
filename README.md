@@ -1,49 +1,80 @@
 # Last Call on Pelican FM
 
-Drive the overnight shift in Pelican Parish. Your coupe can broadcast a pink echo of its last six seconds on the road. While the tuners follow the recording, get the tape to the booth.
+**A top-down pirate-radio getaway.** Your coupe's dashboard recorder holds six seconds of road. Hit REPLAY and a pink echo retraces your line — while the signal police tune into the recording, take the next turn.
 
-## Play locally
+**▶ Play now: https://zephyer-zhang.github.io/pelican-fm/**
 
-Run this from the game folder, then open [http://localhost:8000/](http://localhost:8000/).
+[![Title screen](shots/p2p-title.png)](https://zephyer-zhang.github.io/pelican-fm/)
 
-```powershell
-python -m http.server 8000
-```
+Built for the Starfield Labs *Ultimate AI Game Hackathon*.
 
-Any static HTTP server works. The browser loads the HTML, CSS and relative JavaScript modules from that server. After loading, the shift runs locally with zero gameplay requests.
+## Your first thirty seconds
+
+Press **Enter** (or *Go on air*). Follow the cassette pin along the boulevard. The REPLAY meter fills as you drive — once all six bars glow pink, press **R** near a patrol and watch the pink echo take the tail. Then park in the striped bay for half a second to deliver the tape.
 
 | Input | Action |
 | --- | --- |
-| Enter or **Go on air** | Start a shift |
 | W / ↑ | Accelerate |
 | S / ↓ | Brake, then reverse |
 | A / ← and D / → | Steer |
 | Space | Handbrake |
 | R | Broadcast a full, moving six-second take |
-| E | Exit a stopped coupe by a curb, re-enter at the driver's door, or hold at the sponsor button |
+| E | Exit a stopped coupe by a curb, re-enter at the driver's door, hold at the sponsor button |
 | Esc | Pause or resume |
 | M | Mute or unmute |
 | Enter on results | Start a new shift |
 
-Follow the cassette pin and stop in the striped bay for half a second to earn $60. Bank the fee or spend $50 on an upgrade. The shift also includes an Escape ($90) and a Sabotage ($80). REPLAY diverts the closest tuner within 240 px of your coupe, or 320 px with the long aerial. Four seconds clear of live pursuit removes one star. Two continuous seconds of contact with the same live-target tuner restarts the call. Finish with zero recoveries for Gold, one for Silver, or two or more for Bronze. Use **End shift** in the pause menu or between calls to return to the title.
+## The shift
 
-Use `?seed=123` to repeat the city and caller draw. Using REPLAY on the successful opening delivery influences the order of the last two calls. `?debug=1&seed=7` starts on the pier approach. Add `&autodrive=1` to run the first delivery and REPLAY from the garage for capture.
+One shift is three calls worth $230 in total:
 
-## Architecture
+1. **Delivery — Weather on Wax ($60).** Stop in the pier booth bay to put the tape on air.
+2. **Sabotage — Sponsored Silence ($80).** Park by the billboard, step out with **E**, hold **E** at the sponsor button until the pelican squawks, then get back to the coupe. The stunt adds two stars.
+3. **Escape — Listener Number Nine ($90).** Lose the tuners and park in the sign-off bay with a *cold* wanted dial.
 
-The game uses a north-up 640 × 360 Canvas 2D view, a 48 × 36 tile city and a 60 Hz fixed simulation. Terrain and the minimap base are painted once per load. Cars, props, trails and HUD are drawn in Canvas, and menus are HTML.
+Spend the first fee at the pit stop on **sticky tires** (braking +30%) or a **long aerial** (echo capture radius 240 → 320 px), or bank it. Finish with zero recoveries for **Gold**, one for **Silver**, two or more for **Bronze**. Every result ends with a playlist and the seed you played, so you can replay a cleaner run.
+
+REPLAY diverts the closest tuner within 240 px (or 320 px with the aerial). Four seconds clear of live pursuit removes one star. Two continuous seconds of contact with a live tuner restarts the current call and keeps the fees you already earned.
+
+## Play locally
+
+```powershell
+python -m http.server 8000
+```
+
+Then open http://localhost:8000/ . Any static HTTP server works: the game is plain ES modules, Canvas 2D and Web Audio with no build step. After the page loads a shift runs fully offline.
+
+Debug helpers: `?seed=123` to replay a city/caller draw, `?debug=1&seed=7` to start on the pier approach, `&autodrive=1` to watch the opening delivery and its REPLAY, `&manual=1` to step the fixed simulation from the console.
+
+## How it was made
+
+This game was produced by AI coding agents under human direction:
+
+- **OpenAI Codex (GPT-6.2 Sol / Astra)** — design document, implementation, adversarial QA (14 full-shift runs, boundary cases, 32-seed stress test) and bug fixes.
+- **Codex image generation** — key art masters for the cover.
+- **Kimi K3.1 Pro** — visual polish pass (city rendering, vehicles, effects, HUD).
+- **DeepSeek Harness agent** — orchestration, verification, demo capture and submission packaging.
+
+The shipped build makes **no model calls**: the "broadcast director" that picks each night's calls and city layout is a seeded JavaScript rules engine over an authored call pool. Audio is synthesized at runtime; artwork is drawn procedurally. See [docs/DESIGN.md](docs/DESIGN.md), [docs/P2-QA.md](docs/P2-QA.md) and [docs/P2-POLISH.md](docs/P2-POLISH.md).
+
+## Inside the build
 
 | Module | Responsibility |
 | --- | --- |
-| `src/main.js` | Boot, keyboard input, mode transitions and fixed-step loop |
-| `src/world.js` | Authored grid, collision, road routing and camera |
-| `src/sim.js` | Driving, replay ring, pursuit, heat, retries and shift progression |
-| `src/calls.js` | Seeded delivery order, parking and grade |
+| `src/main.js` | Boot, keyboard input, mode transitions and the fixed-step loop |
+| `src/world.js` | Authored 48 × 36 tile city, collision, routing and camera |
+| `src/sim.js` | Driving, recording ring, pursuit, heat, retries and progression |
+| `src/calls.js` | Seeded call lineup, parking rules and grades |
+| `src/actors.js` | Civilian traffic and sidewalk walkers |
 | `src/view.js` | Procedural artwork, camera rendering and HUD |
 | `src/ui.js` | Menus, focus, announcements and results |
-| `src/sound.js` | Synthesized motor and radio cues |
+| `src/sound.js` | Synthesized engine and radio cues |
 | `src/util.js` | Seeded randomness and math |
 
-Codex assisted with implementation, procedural art code, delivery copy and verification. The shipped game runs deterministic JavaScript rules and synthesizes its own audio. Cover art is a separate production asset.
+The simulation runs at a fixed 60 Hz with a 640 × 360 logical view; terrain and the minimap base are painted once per load. Tests: `node tests/p2.mjs` (logic and adversarial checks) and `node tests/p1.mjs --matrix` (full-shift determinism). Browser checks live in `tests/p2-browser.mjs`.
 
-[P2 QA report](docs/P2-QA.md) · [P0 build and verification notes](docs/P0-STATUS.md) · [MIT License](LICENSE)
+## Credits and license
+
+Code, art code and audio are original work by the Westwind Labs team, produced with the AI tools listed above. Cover art is generated key art. Released under the [MIT License](LICENSE).
+
+[P2 QA report](docs/P2-QA.md) · [Polishing notes](docs/P2-POLISH.md) · [Demo video script](docs/DEMO-SCRIPT.md) · [Submission copy](docs/SUBMISSION-COPY.md)
