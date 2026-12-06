@@ -1,5 +1,5 @@
 import { BUTTON_TICKS, ESCAPE_TICKS, PARK_TICKS, inBay } from './calls.js';
-import { byButton, byDoor, currentCall, liveActor, objective, replayPath, replayReady } from './sim.js';
+import { byButton, byDoor, currentCall, driverDoor, liveActor, objective, replayPath, replayReady } from './sim.js';
 import { clamp, distance } from './util.js';
 import { COLS, ROWS, TILE, WIDTH, HEIGHT, VIEW_WIDTH, VIEW_HEIGHT, ROAD, WATER, PAVEMENT, DECK, BAYS, BILLBOARDS } from './world.js';
 
@@ -188,17 +188,18 @@ function paintPalm(ctx, palm) {
 }
 
 function paintBooth(ctx, { x, y, kind }) {
-  const fade = ctx.createRadialGradient(x, y, 2, x, y, 48);
-  fade.addColorStop(0, '#FFD16645');
-  fade.addColorStop(1, '#FFD16600');
-  rect(ctx, x - 48, y - 48, 96, 96, fade);
-  rect(ctx, x - 11, y - 8, 32, 25, '#202632');
-  rect(ctx, x - 15, y - 13, 30, 22, kind === 'works' ? '#89A0A2' : SHELL);
-  rect(ctx, x - 13, y - 11, 26, 2, '#FFE7B4');
-  rect(ctx, x - 11, y - 5, 22, 7, '#644C52');
+  softLight(ctx, x, y, 52, '#FFD16638');
+  rect(ctx, x - 9, y - 7, 34, 27, '#111B287A');
+  round(ctx, x - 16, y - 14, 32, 23, 3, kind === 'works' ? '#7F9C9D' : SHELL);
+  rect(ctx, x - 14, y - 12, 28, 2, '#FFE8B8');
+  rect(ctx, x - 16, y + 6, 32, 4, '#9B7168');
+  round(ctx, x - 11, y - 6, 22, 9, 1, '#493F4A');
   rect(ctx, x - 9, y - 4, 18, 3, YELLOW);
-  line(ctx, [[x + 9, y - 8], [x + 9, y - 21], [x + 13, y - 25]], '#E7BCA0');
-  circle(ctx, x + 13, y - 25, 1.5, PINK);
+  rect(ctx, x - 8, y - 4, 5, 1, '#FFF1B7');
+  for (const side of [-13, 11]) rect(ctx, x + side, y - 8, 2, 11, '#C28E78');
+  line(ctx, [[x + 10, y - 9], [x + 10, y - 22], [x + 14, y - 26]], '#E7BCA0');
+  circle(ctx, x + 14, y - 26, 2, PINK);
+  circle(ctx, x + 14, y - 26, 4, '#FF539426');
 }
 
 function paintBoat(ctx, x, y, angle, body) {
@@ -273,12 +274,34 @@ function paintGround(world) {
       const s = world.tileAt(col, row + 1) === ROAD;
       const w = world.tileAt(col - 1, row) === ROAD;
       const e = world.tileAt(col + 1, row) === ROAD;
-      if (!n) rect(ctx, x, y, TILE, 2, '#8C827A');
-      if (!s) rect(ctx, x, y + 30, TILE, 2, '#807574');
-      if (!w) rect(ctx, x, y, 2, TILE, '#8C827A');
-      if (!e) rect(ctx, x + 30, y, 2, TILE, '#807574');
-      if (w && e && !n && s && col !== 44) rect(ctx, x + 8, y + 31, 14, 2, '#91837A');
-      if (n && s && !w && e) rect(ctx, x + 31, y + 8, 2, 14, '#91837A');
+      if (!n) {
+        rect(ctx, x, y, TILE, 3, '#A29688');
+        rect(ctx, x, y + 3, TILE, 1, '#0D1825');
+      }
+      if (!s) {
+        rect(ctx, x, y + 29, TILE, 3, '#857976');
+        rect(ctx, x, y + 28, TILE, 1, '#0D1825');
+      }
+      if (!w) {
+        rect(ctx, x, y, 3, TILE, '#A29688');
+        rect(ctx, x + 3, y, 1, TILE, '#0D1825');
+      }
+      if (!e) {
+        rect(ctx, x + 29, y, 3, TILE, '#857976');
+        rect(ctx, x + 28, y, 1, TILE, '#0D1825');
+      }
+      if (w && e && !n && s && col !== 44) {
+        rect(ctx, x + 7, y + 31, 16, 2, '#B4A48B');
+        rect(ctx, x + 8, y + 30, 14, 1, '#F1D39B38');
+      }
+      if (n && s && !w && e) {
+        rect(ctx, x + 31, y + 7, 2, 16, '#B4A48B');
+        rect(ctx, x + 30, y + 8, 1, 14, '#F1D39B38');
+      }
+      if (grain === 7 && (!n || !s || !w || !e)) {
+        rect(ctx, x + 20, y + 4, 7, 3, '#111C28');
+        for (let slit = 21; slit < 27; slit += 2) rect(ctx, x + slit, y + 4, 1, 3, '#61707A');
+      }
     }
   }
   for (const [col, row, horizontal] of [[10, 7, false], [21, 7, false], [24, 7, false],
@@ -290,17 +313,26 @@ function paintGround(world) {
         horizontal ? 3 : 6, horizontal ? 6 : 3, '#65737B');
     }
   }
-  for (const [x, y] of [[1240, 201], [1250, 303], [1336, 306], [1427, 299], [1404, 202], [1124, 687], [1182, 691], [516, 518], [570, 518]]) {
-    const light = ctx.createRadialGradient(x, y, 0, x, y, 58);
-    light.addColorStop(0, '#FFE1A751');
-    light.addColorStop(1, '#FFE1A700');
-    rect(ctx, x - 58, y - 58, 116, 116, light);
-    rect(ctx, x, y, 5, 5, '#2E333F');
-    rect(ctx, x, y, 2, 2, '#F7CC96');
+  for (const [x, y] of [[1240, 201], [1250, 303], [1336, 306], [1427, 299], [1404, 202], [1124, 687], [1182, 691], [516, 518], [570, 518], [676, 205], [964, 304], [420, 615]]) {
+    softLight(ctx, x + 2, y + 2, 62, '#FFD58A42');
+    circle(ctx, x + 4, y + 5, 5, '#111B2870');
+    rect(ctx, x, y, 5, 5, '#333541');
+    rect(ctx, x + 1, y + 1, 3, 3, '#FFE0A0');
+    rect(ctx, x + 1, y + 1, 1, 1, '#FFF4CB');
   }
   for (const building of world.buildings) paintRoof(ctx, building);
   for (const palm of world.palms) paintPalm(ctx, palm);
   for (const booth of world.booths) paintBooth(ctx, booth);
+  for (const [x, y, angle] of [[1310, 304, 0], [1268, 204, Math.PI], [672, 477, 0]]) {
+    line(ctx, [[x - 18, y - 13], [x - 18, y + 13]], '#B2A18670');
+    paintCar(ctx, { x, y, heading: angle, color: Math.floor(x + y) % 4 }, 'civilian');
+  }
+  for (const [x, y] of [[1360, 305], [1215, 207], [600, 613], [980, 494]]) {
+    rect(ctx, x - 10, y + 4, 25, 5, '#252C36');
+    rect(ctx, x - 12, y - 3, 24, 5, '#B38A6B');
+    rect(ctx, x - 12, y + 2, 24, 2, '#E0B384');
+    for (const leg of [-8, 8]) rect(ctx, x + leg, y + 5, 2, 5, '#49444A');
+  }
   for (const [x, y] of [[1326, 212], [1337, 212], [1410, 295], [1398, 298], [1228, 755], [1225, 766], [569, 494]]) {
     rect(ctx, x + 3, y + 4, 9, 9, '#32323B');
     rect(ctx, x, y, 9, 9, '#AD8065');
@@ -313,12 +345,13 @@ function paintGround(world) {
   return surface;
 }
 
-function label(ctx, text, x, y, { size = 9, color = WHITE, align = 'left', weight = 600 } = {}) {
+function label(ctx, text, x, y, { size = 9, color = WHITE, align = 'left', weight = 600, maxWidth } = {}) {
   ctx.fillStyle = color;
   ctx.font = `${weight} ${size}px Consolas, 'Courier New', monospace`;
   ctx.textAlign = align;
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, x, y);
+  if (maxWidth) ctx.fillText(text, x, y, maxWidth);
+  else ctx.fillText(text, x, y);
 }
 
 function cassette(ctx, x, y, color = YELLOW) {
@@ -371,64 +404,105 @@ function paintCar(ctx, car, type) {
   const echo = type === 'echo';
   const tuner = type === 'tuner';
   const civilian = type === 'civilian';
-  const body = civilian ? ['#9DBBB1', '#CF967C', '#B9A4C4', '#D8BA7E'][car.color] : SHELL;
+  const live = type === 'live';
+  const body = civilian ? ['#78ADA4', '#D38D78', '#AC9ABB', '#D8B878'][car.color] : SHELL;
   ctx.save();
   ctx.translate(car.x, car.y);
-  if (!echo) round(ctx, -14, -7, 34, 19, 5, '#0D17246E');
   ctx.rotate(car.heading);
-  const lights = echo ? PINK : tuner ? SHELL : CYAN;
+  if (echo) ctx.globalAlpha *= 0.84;
+  else round(ctx, -15, -6, 34, 19, 6, '#07111D78');
+
   if (!echo && !civilian) {
-    const cone = ctx.createLinearGradient(12, 0, 72, 0);
-    cone.addColorStop(0, tuner ? '#EDCDA560' : '#8FEDF55A');
+    const cone = ctx.createLinearGradient(13, 0, 82, 0);
+    cone.addColorStop(0, tuner ? '#FFF0C94A' : '#8FEDF559');
+    cone.addColorStop(0.55, tuner ? '#EDCDA51F' : '#8FEDF526');
     cone.addColorStop(1, '#8FEDF500');
     ctx.fillStyle = cone;
     ctx.beginPath();
-    ctx.moveTo(11, -7);
-    ctx.lineTo(72, -29);
-    ctx.lineTo(72, 29);
-    ctx.lineTo(11, 7);
+    ctx.moveTo(12, -6);
+    ctx.lineTo(82, -27);
+    ctx.lineTo(82, 27);
+    ctx.lineTo(12, 6);
     ctx.closePath();
     ctx.fill();
+    line(ctx, [[16, -5], [59, -17]], tuner ? '#EDCDA51C' : '#B8FCFF24');
+    line(ctx, [[16, 5], [59, 17]], tuner ? '#EDCDA51C' : '#B8FCFF24');
   }
+
   for (const x of [-10, 7]) {
-    round(ctx, x, -10, 6, 4, 1, echo ? '#AA3C70' : '#0D1521');
-    round(ctx, x, 6, 6, 4, 1, echo ? '#AA3C70' : '#0D1521');
+    round(ctx, x, -10, 6, 4, 1, echo ? '#853056' : '#09131F');
+    round(ctx, x, 6, 6, 4, 1, echo ? '#853056' : '#09131F');
+    if (!echo) rect(ctx, x + 1, -9, 4, 1, '#53606A');
   }
-  round(ctx, -16, -8, 32, 16, 4, echo ? PINK : tuner ? '#A7B3B8' : body);
-  round(ctx, -10, -6, 18, 12, 2, echo ? '#8A305B' : '#273849');
-  rect(ctx, 4, -5, 3, 10, echo ? '#FFD0E4' : '#76A8AE');
-  rect(ctx, -8, -5, 2, 10, echo ? '#D46899' : '#66858E');
-  rect(ctx, -4, -4, 6, 8, echo ? PINK : tuner ? '#C0CCD3' : civilian ? body : '#DDAB84');
+  const outer = echo ? '#B93572' : tuner ? '#435664' : live ? '#77D9DF' : '#554E54';
+  round(ctx, -17, -9, 34, 18, 5, outer);
+  round(ctx, -15.8, -8, 31.6, 16, 4, echo ? PINK : tuner ? '#91A7B0' : body);
+  rect(ctx, 8, -7, 6, 14, echo ? '#F874AA' : tuner ? '#829AA6' : body);
+  line(ctx, [[-12, -6.7], [11, -6.7]], echo ? '#FFC1DA' : '#FFF0C48C', 1.2);
+  line(ctx, [[-10, 7], [12, 7]], echo ? '#9E285B' : '#6B5B6170', 1);
+
+  // Separate glass, roof and hood planes keep the 32 px sprite readable at speed.
+  round(ctx, -9, -6.2, 17, 12.4, 2.5, echo ? '#76264E' : '#1B3344');
+  rect(ctx, 3.5, -5.2, 3.5, 10.4, echo ? '#FFB4D1' : tuner ? '#B9D2D4' : '#76B9C2');
+  rect(ctx, -8, -5.2, 2.2, 10.4, echo ? '#D85A91' : '#527A88');
+  rect(ctx, -4.8, -4.7, 7.4, 9.4, echo ? '#C43C78' : tuner ? '#C3D0CF' : civilian ? body : '#D8A67F');
+  rect(ctx, -3.8, -3.8, 5.4, 2, echo ? '#F76CA4' : civilian ? '#F0C5A340' : '#F4C99C');
+  line(ctx, [[1.5, -4], [1.5, 4]], echo ? '#8C2D58' : '#293C49', 0.8);
+  rect(ctx, 10, -4.8, 3.5, 9.6, echo ? '#FF8BB8' : '#F4D6AC70');
+  line(ctx, [[11, -3.5], [13, -3.5]], '#FFF4D28C');
+
+  for (const side of [-1, 1]) {
+    round(ctx, -1, side * 9 - (side < 0 ? 1 : 0), 5, 1.8, 1, echo ? PINK : '#263746');
+    rect(ctx, 14.5, side * 6 - 1.5, 2, 3, echo ? '#FFD2E4' : tuner ? '#FFF0C5' : live ? CYAN : '#F5E4BD');
+    rect(ctx, -16, side * 6 - 1.2, 2, 2.5, echo ? '#FFB1CF' : '#FF6E86');
+  }
+  if (live) {
+    rect(ctx, -12, -8.2, 22, 1.2, CYAN);
+    rect(ctx, 9, 6.8, 5, 1.2, CYAN);
+    circle(ctx, 15.5, -4.5, 2.8, '#8FEDF522');
+    circle(ctx, 15.5, 4.5, 2.8, '#8FEDF522');
+  }
   if (tuner) {
-    line(ctx, [[-3, 0], [0, -3], [3, 0], [0, 3], [-3, 0]], '#172635', 1.3);
-    rect(ctx, 9, -7, 3, 14, '#475A6D');
+    diamond(ctx, -1.2, 0, 3.2, '#172635');
+    rect(ctx, 0, -7.5, 2.5, 15, '#DBE5DC');
+    rect(ctx, 0, -7.5, 2.5, 7.5, PINK);
+    rect(ctx, 0, 0, 2.5, 7.5, YELLOW);
+    line(ctx, [[-11, -7], [-13, -13]], '#B6C9CA', 0.8);
   }
   if (echo) {
-    line(ctx, [[9, -6], [15, 0]], '#FFC5DD', 1.4);
-    line(ctx, [[9, 0], [15, 6]], '#FFC5DD', 1.4);
-    line(ctx, [[-13, -5], [-10, 0], [-13, 5]], '#FFC5DD', 1.4);
+    for (const x of [-11, 7]) {
+      line(ctx, [[x, -7], [x + 5, 0], [x, 7]], '#FFD0E4', 1.4);
+    }
+    rect(ctx, -15, -1, 30, 2, '#FFCAE044');
   }
-  rect(ctx, 14, -6, 2, 4, lights);
-  rect(ctx, 14, 2, 2, 4, lights);
-  rect(ctx, -15, -6, 2, 3, PINK);
-  rect(ctx, -15, 3, 2, 3, PINK);
   ctx.restore();
 }
 
 function paintWalker(ctx, person, player) {
   ctx.save();
   ctx.translate(person.x, person.y);
-  circle(ctx, 1, 3, player ? 8 : 6, '#0B14218C');
+  ellipse(ctx, 2, 4, player ? 8 : 6.5, player ? 6 : 5, '#07111D73');
   ctx.rotate(person.heading ?? Math.atan2(person.uy * person.direction, person.ux * person.direction));
   const hop = person.hop ? Math.sin(person.hop / 22 * Math.PI) * 4 : 0;
-  const stride = player ? 2 : Math.sin(person.along / 3.5) * 2;
-  rect(ctx, -5 + stride, -4, 5, 2.5, INK);
-  rect(ctx, -5 - stride, 1.5, 5, 2.5, INK);
-  round(ctx, -4, -5 - hop, 9, 10, 3, player ? CYAN : ['#BC8E95', '#D8B49E', '#8BACA1'][person.id % 3]);
-  circle(ctx, 2, -hop, 3, SHELL);
+  const stride = player ? Math.sin((person.x + person.y) * 0.22) * 2 : Math.sin(person.along / 3.5) * 2;
+  const shirt = player ? CYAN : ['#D47F91', '#E0AC75', '#77A99C', '#A791BD'][person.id % 4];
+  const skin = ['#EDCDA5', '#C78E6C', '#9A6757'][(person.id ?? 0) % 3];
+  round(ctx, -6 + stride, -4.2 - hop, 6, 3, 1, '#152333');
+  round(ctx, -6 - stride, 1.2 - hop, 6, 3, 1, '#152333');
+  line(ctx, [[-1, -4 - hop], [-4 - stride * 0.4, -7 - hop]], skin, 2.1);
+  line(ctx, [[-1, 4 - hop], [-4 + stride * 0.4, 7 - hop]], skin, 2.1);
+  round(ctx, -4, -5 - hop, 9, 10, 3, shirt);
+  rect(ctx, -2, -4.5 - hop, 2, 9, player ? '#D5FFFF' : '#FFF2DA38');
+  circle(ctx, 2.5, -hop, 3.2, player ? SHELL : skin);
+  ctx.beginPath();
+  ctx.arc(1.4, -hop, 3, Math.PI / 2, Math.PI * 1.5);
+  ctx.fillStyle = ['#473A3D', '#2C2932', '#72554A'][(person.id ?? 1) % 3];
+  ctx.fill();
   if (player) {
-    arc(ctx, 2, 0, 4.5, 0.8, INK, 1.6);
-    arrow(ctx, 13, 0, 0, CYAN, 3.5);
+    arc(ctx, 2, -hop, 4.6, 0.82, '#172A3B', 1.7);
+    rect(ctx, 1, -5 - hop, 2, 2, PINK);
+    rect(ctx, 1, 3 - hop, 2, 2, PINK);
+    arrow(ctx, 14, 0, 0, CYAN, 3.8);
   }
   ctx.restore();
 }
@@ -460,15 +534,56 @@ function objectiveIcon(ctx, x, y, type) {
 
 function drawTrace(ctx, path) {
   if (path.length < 2) return;
-  ctx.setLineDash([3, 5]);
-  line(ctx, path.map(({ x, y }) => [x, y]), '#FF539488', 1.3);
+  const points = path.map(({ x, y }) => [x, y]);
+  line(ctx, points, '#FF539419', 4);
+  ctx.setLineDash([4, 5]);
+  line(ctx, points, '#FF77AAA8', 1.5);
   ctx.setLineDash([]);
+  for (let i = 8; i < points.length; i += 12) circle(ctx, ...points[i], 1.5, '#FFC0D767');
+}
+
+function paintEchoGhosts(ctx, echo) {
+  const index = Math.floor(echo.ticks / 6);
+  for (let i = 4; i >= 1; i--) {
+    const pose = echo.path[Math.max(0, index - i * 3)];
+    if (!pose) continue;
+    ctx.save();
+    ctx.globalAlpha = (5 - i) * 0.075;
+    paintCar(ctx, pose, 'echo');
+    ctx.restore();
+  }
+}
+
+function paintTunerBeam(ctx, tuner, echo) {
+  const heading = Math.atan2(echo.y - tuner.y, echo.x - tuner.x);
+  const length = Math.min(170, distance(tuner, echo));
+  ctx.save();
+  ctx.translate(tuner.x, tuner.y);
+  ctx.rotate(heading);
+  const beam = ctx.createLinearGradient(8, 0, length, 0);
+  beam.addColorStop(0, '#FF53942E');
+  beam.addColorStop(1, '#FF539405');
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(8, -5);
+  ctx.lineTo(length, -25);
+  ctx.lineTo(length, 25);
+  ctx.lineTo(8, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  softLight(ctx, echo.x, echo.y, 28, '#FF539426');
 }
 
 function tether(ctx, from, to, tuner = false) {
+  if (tuner) line(ctx, [[from.x, from.y], [to.x, to.y]], '#FF53942B', 5);
   ctx.setLineDash(tuner ? [2, 3] : [7, 5]);
-  line(ctx, [[from.x, from.y], [to.x, to.y]], tuner ? '#FFA2C7' : '#FF5394B8', tuner ? 2 : 1.5);
+  line(ctx, [[from.x, from.y], [to.x, to.y]], tuner ? '#FFC0D8' : '#FF5394B8', tuner ? 1.8 : 1.5);
   ctx.setLineDash([]);
+  if (tuner) {
+    circle(ctx, to.x, to.y, 3, '#FF539440');
+    diamond(ctx, from.x, from.y - 18, 5, PINK);
+  }
 }
 
 function arrow(ctx, x, y, heading, color, radius) {
@@ -511,8 +626,78 @@ function star(ctx, x, y, filled) {
 }
 
 function panel(ctx, x, y, w, h) {
-  round(ctx, x, y, w, h, 5, '#0B1421F2');
-  line(ctx, [[x + 5, y + 0.5], [x + w - 5, y + 0.5]], '#6574898A');
+  round(ctx, x + 1, y + 3, w, h, 6, '#050B1373');
+  round(ctx, x, y, w, h, 5, '#0B1623ED');
+  ctx.beginPath();
+  ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 5);
+  ctx.strokeStyle = '#8CA0AE45';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  line(ctx, [[x + 6, y + 1], [x + w - 6, y + 1]], '#D5D9CE36');
+}
+
+function makeEffects() {
+  const marks = [];
+  const particles = [];
+  let previous = null;
+  let frame = 0;
+  let recoveries = 0;
+  let flash = 0;
+
+  function addParticle(x, y, color, speed, life) {
+    const angle = frame * 2.399 + particles.length * 1.17;
+    particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, color, life, max: life });
+    if (particles.length > 56) particles.shift();
+  }
+
+  return {
+    update(game) {
+      frame++;
+      const car = game.player;
+      if (game.recoveries > recoveries) flash = 1;
+      recoveries = game.recoveries;
+      flash = Math.max(0, flash - 0.055);
+      if (previous && game.ticks >= previous.tick && !game.walker) {
+        const lateral = Math.abs(car.vx * Math.sin(car.heading) - car.vy * Math.cos(car.heading));
+        if (Math.abs(car.speed) > 55 && lateral > 9) {
+          const dx = Math.cos(car.heading) * 10;
+          const dy = Math.sin(car.heading) * 10;
+          const nx = -Math.sin(car.heading) * 6;
+          const ny = Math.cos(car.heading) * 6;
+          marks.push({ x1: previous.x - dx + nx, y1: previous.y - dy + ny, x2: car.x - dx + nx, y2: car.y - dy + ny, life: 1 });
+          marks.push({ x1: previous.x - dx - nx, y1: previous.y - dy - ny, x2: car.x - dx - nx, y2: car.y - dy - ny, life: 1 });
+          if (marks.length > 128) marks.splice(0, 2);
+          if (frame % 3 === 0) addParticle(car.x - dx, car.y - dy, '#C4B49A', 0.35, 25);
+        }
+      }
+      if (game.contact > 12 && frame % 3 === 0) {
+        const actor = liveActor(game);
+        addParticle(actor.x, actor.y, PINK, 1.1, 22);
+      }
+      if (game.echo && frame % 4 === 0) addParticle(game.echo.x, game.echo.y, PINK, 0.45, 28);
+      for (let i = marks.length - 1; i >= 0; i--) {
+        marks[i].life -= 0.0025;
+        if (marks[i].life <= 0) marks.splice(i, 1);
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.life--;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      previous = { x: car.x, y: car.y, tick: game.ticks };
+    },
+    drawWorld(ctx) {
+      for (const mark of marks) line(ctx, [[mark.x1, mark.y1], [mark.x2, mark.y2]], `rgba(7,13,22,${mark.life * 0.42})`, 1.7);
+      for (const p of particles) circle(ctx, p.x, p.y, 0.7 + p.life / p.max, p.color);
+    },
+    drawScreen(ctx) {
+      if (flash) rect(ctx, 0, 0, VIEW_WIDTH, VIEW_HEIGHT, `rgba(255,83,148,${flash * 0.3})`);
+    },
+  };
 }
 
 function makeMiniGround(world) {
@@ -520,11 +705,20 @@ function makeMiniGround(world) {
   map.width = 240;
   map.height = 180;
   const ctx = map.getContext('2d');
-  rect(ctx, 0, 0, 240, 180, '#205A64');
+  rect(ctx, 0, 0, 240, 180, '#1D626B');
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       const kind = world.tileAt(col, row);
-      if (kind !== WATER) rect(ctx, col * 5, row * 5, 5, 5, kind === ROAD ? '#76838A' : '#253442');
+      const x = col * 5;
+      const y = row * 5;
+      if (kind === WATER) {
+        if (world.tileAt(col + 1, row) !== WATER) rect(ctx, x + 3, y, 2, 5, '#6CA59A');
+        if (world.tileAt(col, row + 1) !== WATER) rect(ctx, x, y + 3, 5, 2, '#6CA59A');
+        continue;
+      }
+      const color = kind === ROAD ? '#6D7D84' : kind === DECK ? '#80776E' : kind === PAVEMENT ? '#334550' : '#243441';
+      rect(ctx, x, y, 5, 5, color);
+      if (kind === ROAD) rect(ctx, x + 1, y + 1, 3, 3, '#52646F');
     }
   }
   return map;
@@ -537,31 +731,57 @@ function paintMini(ctx, game, miniGround) {
   const h = 90;
   const sx = value => x + value / WIDTH * w;
   const sy = value => y + value / HEIGHT * h;
-  panel(ctx, x - 4, y - 16, w + 8, h + 21);
-  label(ctx, 'PELICAN PARISH', x + 4, y - 7, { size: 8 });
-  label(ctx, 'N ↑', x + w - 4, y - 7, { color: CYAN, align: 'right' });
+  panel(ctx, x - 5, y - 17, w + 10, h + 23);
+  label(ctx, 'PELICAN PARISH', x + 2, y - 8, { size: 8, weight: 800 });
+  label(ctx, 'N ↑', x + w - 2, y - 8, { color: CYAN, align: 'right', size: 8 });
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 2);
+  ctx.clip();
   ctx.drawImage(miniGround, x, y, w, h);
+  rect(ctx, x + game.camera.x / WIDTH * w, y + game.camera.y / HEIGHT * h,
+    VIEW_WIDTH / WIDTH * w, VIEW_HEIGHT / HEIGHT * h, '#D6F4EE12');
+  ctx.strokeStyle = '#C5E5DF35';
+  ctx.lineWidth = 0.7;
+  ctx.strokeRect(x + game.camera.x / WIDTH * w, y + game.camera.y / HEIGHT * h,
+    VIEW_WIDTH / WIDTH * w, VIEW_HEIGHT / HEIGHT * h);
   const actor = liveActor(game);
   if (game.echo) {
     const echo = game.echo;
+    ctx.setLineDash([2, 2]);
     line(ctx, [[sx(actor.x), sy(actor.y)], [sx(echo.x), sy(echo.y)]], PINK);
+    ctx.setLineDash([]);
+    arrow(ctx, sx(echo.x), sy(echo.y), echo.heading, '#391D37', 5.5);
     arrow(ctx, sx(echo.x), sy(echo.y), echo.heading, PINK, 4);
   }
-  for (const tuner of game.tuners) diamond(ctx, sx(tuner.x), sy(tuner.y), 3.5, tuner.target === 'echo' ? PINK : WHITE);
+  for (const tuner of game.tuners) {
+    const color = tuner.target === 'echo' ? PINK : WHITE;
+    diamond(ctx, sx(tuner.x), sy(tuner.y), 4, '#101A26');
+    diamond(ctx, sx(tuner.x), sy(tuner.y), 3.2, color);
+  }
   const bay = objective(game);
+  circle(ctx, sx(bay.x), sy(bay.y), 4.5, '#101A26');
   rect(ctx, sx(bay.x) - 3, sy(bay.y) - 3, 6, 6, YELLOW);
   rect(ctx, sx(bay.x) - 1, sy(bay.y) - 1, 2, 2, INK);
-  if (game.walker) diamond(ctx, sx(game.player.x), sy(game.player.y), 3, CYAN);
-  arrow(ctx, sx(actor.x), sy(actor.y), actor.heading, CYAN, 5);
+  if (game.walker) diamond(ctx, sx(game.player.x), sy(game.player.y), 3.5, CYAN);
+  arrow(ctx, sx(actor.x), sy(actor.y), actor.heading, '#10202C', 6.5);
+  arrow(ctx, sx(actor.x), sy(actor.y), actor.heading, CYAN, 4.8);
+  ctx.restore();
+  ctx.beginPath();
+  ctx.roundRect(x + 0.5, y + 0.5, w - 1, h - 1, 2);
+  ctx.strokeStyle = '#A5B9B966';
+  ctx.lineWidth = 1;
+  ctx.stroke();
 }
 
 function paintHud(ctx, game, muted, miniGround) {
   const call = currentCall(game);
   const target = objective(game);
-  panel(ctx, 10, 10, 247, 54);
-  objectiveIcon(ctx, 23, 24, call.type);
-  label(ctx, `${call.type.toUpperCase()} ${Math.min(game.callIndex + 1, 3)} / 3`, 36, 23, { color: YELLOW });
-  label(ctx, `${Math.round(distance(target, liveActor(game)) / 3.2)} m`, 246, 23, { align: 'right', color: YELLOW });
+  panel(ctx, 10, 10, 268, 55);
+  round(ctx, 10, 15, 2, 44, 1, call.type === 'escape' ? PINK : YELLOW);
+  objectiveIcon(ctx, 24, 24, call.type);
+  label(ctx, `${call.type.toUpperCase()}  ${Math.min(game.callIndex + 1, 3)} / 3`, 38, 23, { color: YELLOW, size: 9, weight: 800 });
+  label(ctx, `${Math.round(distance(target, liveActor(game)) / 3.2)} m`, 267, 23, { align: 'right', color: YELLOW, size: 9 });
   let task = `Deliver to ${call.bay.name}`;
   let hint = game.parked ? 'Hold still to go on air' : call.intro;
   if (call.type === 'delivery' && !game.parked && game.callTicks > 180) hint = 'Stop in the striped bay for half a second';
@@ -582,9 +802,10 @@ function paintHud(ctx, game, muted, miniGround) {
     else if (!game.walker && distance(game.player, call.bay) < 82) hint = 'Pull into the striped bay';
   }
   if (game.walker && call.type === 'delivery') hint = byDoor(game) ? 'Press E to get in' : 'On foot / Walk back to the coupe';
-  label(ctx, task, 18, 39, { size: 13 });
-  label(ctx, hint, 18, 54, { size: 9, color: MUTED });
-  panel(ctx, 503, 10, 127, 52);
+  label(ctx, task, 19, 40, { size: 13, weight: 800, maxWidth: 247 });
+  label(ctx, hint, 19, 55, { size: 9, color: MUTED, maxWidth: 248 });
+  panel(ctx, 503, 10, 127, 55);
+  round(ctx, 629, 15, 1, 44, 1, game.contact ? PINK : '#526575');
   label(ctx, 'FEES', 512, 23, { color: MUTED });
   label(ctx, `$${game.fees}`, 622, 23, { align: 'right', size: 15, color: WHITE });
   label(ctx, 'WANTED', 512, 43, { size: 8.5 });
@@ -598,20 +819,32 @@ function paintHud(ctx, game, muted, miniGround) {
 
   const ready = !game.echo && replayReady(game.tape);
   const bars = game.echo ? 6 - Math.floor(game.echo.ticks / 60) : Math.floor(game.tape.count / 10);
-  panel(ctx, 208, 301, 224, 48);
-  round(ctx, 217, 308, 18, 15, 3, PINK);
-  label(ctx, 'R', 226, 316, { size: 11, align: 'center', color: PANEL, weight: 800 });
-  label(ctx, 'REPLAY', 241, 316, { size: 11, weight: 800 });
+  const fraction = game.echo ? (game.echo.ticks % 60) / 60 : (game.tape.count % 10) / 10;
+  panel(ctx, 208, 300, 224, 50);
+  if (ready || game.echo) {
+    ctx.beginPath();
+    ctx.roundRect(208.5, 300.5, 223, 49, 5);
+    ctx.strokeStyle = '#FF539473';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  round(ctx, 216, 307, 20, 17, 3, ready || game.echo ? PINK : '#78405A');
+  label(ctx, 'R', 226, 316, { size: 11, align: 'center', color: ready || game.echo ? PANEL : WHITE, weight: 800 });
+  label(ctx, 'REPLAY', 243, 313, { size: 11, weight: 800 });
+  label(ctx, '6 SEC', 243, 322, { size: 6.5, color: MUTED });
   for (let i = 0; i < 6; i++) {
     const x = 300 + i * 20;
-    round(ctx, x, 311, 16, 9, 2, i < bars ? PINK : '#374657');
-    if (game.echo && i < bars) line(ctx, [[x + 4, 318], [x + 8, 313]], WHITE);
+    round(ctx, x, 309, 16, 13, 2, '#27394A');
+    if (i < bars) round(ctx, x + 1, 310, 14, 11, 1.5, game.echo ? '#E94B8B' : PINK);
+    else if (i === bars && fraction > 0 && !game.echo) round(ctx, x + 1, 310, 14 * fraction, 11, 1.5, '#B84676');
+    rect(ctx, x + 3, 310, 8, 1, i < bars ? '#FFC1D864' : '#8393A125');
+    if (game.echo && i < bars) line(ctx, [[x + 4, 319], [x + 9, 312]], '#FFE3EE', 1.2);
   }
   const diverted = game.tuners.some(tuner => tuner.target === 'echo');
-  const reelText = game.echo ? (diverted ? 'ON AIR / TUNER DIVERTED' : 'ON AIR / ECHO PLAYING')
-    : game.walker ? 'ON FOOT / DRIVE TO RECORD'
-      : ready ? (game.wanted ? 'PRESS R / SEND A DECOY' : 'READY / SIX SECONDS ON TAPE') : 'RECORDING / DRIVE TO FILL';
-  label(ctx, reelText, 217, 337, { size: 8.5, color: game.echo || ready ? PINK : MUTED });
+  const reelText = game.echo ? (diverted ? 'ON AIR  /  TUNER DIVERTED' : 'ON AIR  /  ECHO PLAYING')
+    : game.walker ? 'ON FOOT  /  DRIVE TO RECORD'
+      : ready ? (game.wanted ? 'PRESS R  /  SEND A DECOY' : 'READY  /  SIX SECONDS ON TAPE') : 'RECORDING  /  DRIVE TO FILL';
+  label(ctx, reelText, 217, 338, { size: 8.5, color: game.echo || ready ? '#FF8FB9' : MUTED, weight: 700 });
 
   if (game.notice) {
     const w = Math.max(144, game.notice.text.length * 6 + 22);
@@ -621,6 +854,18 @@ function paintHud(ctx, game, muted, miniGround) {
   panel(ctx, 10, 322, 164, 27);
   label(ctx, 'ESC Pause  ·  M ' + (muted ? 'Unmute' : 'Mute'), 18, 336, { size: 9, color: MUTED });
   paintMini(ctx, game, miniGround);
+}
+
+function paintDoorCue(ctx, game) {
+  if (!game.walker) return;
+  const door = driverDoor(game.player);
+  const near = byDoor(game);
+  circle(ctx, door.x, door.y, near ? 7 : 5, '#0B1623C9');
+  diamond(ctx, door.x, door.y, near ? 6 : 4.5, CYAN);
+  if (near) {
+    round(ctx, door.x - 5, door.y - 19, 10, 10, 2, CYAN);
+    label(ctx, 'E', door.x, door.y - 14, { size: 7, color: PANEL, align: 'center', weight: 800 });
+  }
 }
 
 function pinObjective(ctx, game) {
@@ -650,12 +895,27 @@ export function makeView(canvas, world) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const terrain = paintGround(world);
   const miniGround = makeMiniGround(world);
+  const effects = makeEffects();
+  const atmosphere = document.createElement('canvas');
+  atmosphere.width = VIEW_WIDTH;
+  atmosphere.height = VIEW_HEIGHT;
+  const air = atmosphere.getContext('2d');
+  const vignette = air.createRadialGradient(320, 170, 105, 320, 180, 385);
+  vignette.addColorStop(0, '#02081200');
+  vignette.addColorStop(0.72, '#0208120B');
+  vignette.addColorStop(1, '#02081270');
+  rect(air, 0, 0, VIEW_WIDTH, VIEW_HEIGHT, vignette);
+  for (let i = 0; i < 1050; i++) {
+    const x = (i * 167 + 31) % VIEW_WIDTH;
+    const y = (i * 83 + 17) % VIEW_HEIGHT;
+    rect(air, x, y, 1, 1, i % 3 ? '#FFF2DA08' : '#02081212');
+  }
   const titleShade = ctx.createLinearGradient(0, 0, 640, 0);
-  titleShade.addColorStop(0, '#0D1724');
-  titleShade.addColorStop(0.38, '#101B28F0');
-  titleShade.addColorStop(0.56, '#101B2861');
-  titleShade.addColorStop(0.7, '#101B2826');
-  titleShade.addColorStop(1, '#101B2824');
+  titleShade.addColorStop(0, '#091320FC');
+  titleShade.addColorStop(0.38, '#0D1826F2');
+  titleShade.addColorStop(0.56, '#101B2859');
+  titleShade.addColorStop(0.72, '#101B2808');
+  titleShade.addColorStop(1, '#101B281A');
   const titlePath = [{ x: 1137, y: 421 }, { x: 1147, y: 350 }, { x: 1151, y: 294 },
     { x: 1166, y: 264 }, { x: 1201, y: 250 }, { x: 1278, y: 250 }, { x: 1380, y: 250 }];
   const coupe = { x: 1305, y: 250, heading: 0 };
@@ -669,15 +929,23 @@ export function makeView(canvas, world) {
       ctx.drawImage(terrain, 0, 0);
       paintBay(ctx, BAYS.pier, 0);
       drawTrace(ctx, titlePath);
+      softLight(ctx, echo.x, echo.y, 50, '#FF53942E');
+      softLight(ctx, coupe.x + 16, coupe.y, 42, '#8FEDF51C');
       tether(ctx, echo, coupe);
+      paintTunerBeam(ctx, tuner, echo);
       tether(ctx, tuner, echo, true);
+      for (const radius of [24, 33]) arc(ctx, echo.x, echo.y, radius, 0.72, '#FF53944D', 1);
       paintCar(ctx, tuner, 'tuner');
       paintCar(ctx, echo, 'echo');
       paintCar(ctx, coupe, 'live');
       ctx.restore();
       rect(ctx, 0, 0, VIEW_WIDTH, VIEW_HEIGHT, titleShade);
+      ctx.drawImage(atmosphere, 0, 0);
+      label(ctx, 'NIGHT SHIFT  /  GULF COAST', 620, 22, { size: 8, align: 'right', color: '#D9E4D8', weight: 700 });
+      line(ctx, [[535, 31], [620, 31]], '#FFD1666B');
     },
     play(game, muted) {
+      effects.update(game);
       ctx.setTransform(canvas.width / VIEW_WIDTH, 0, 0, canvas.height / VIEW_HEIGHT, 0, 0);
       ctx.save();
       ctx.translate(-Math.round(game.camera.x), -Math.round(game.camera.y));
@@ -691,13 +959,21 @@ export function makeView(canvas, world) {
       }
       if (game.callIndex === 0) paintGate(ctx, game.gates > 0);
       drawTrace(ctx, replayPath(game));
-      if (game.echo) tether(ctx, game.echo, game.player);
+      effects.drawWorld(ctx);
+      if (game.echo) {
+        softLight(ctx, game.echo.x, game.echo.y, 30, '#FF539422');
+        paintEchoGhosts(ctx, game.echo);
+        tether(ctx, game.echo, game.player);
+      }
       const visible = ({ x, y }) => x >= game.camera.x - 25 && x <= game.camera.x + VIEW_WIDTH + 25 &&
         y >= game.camera.y - 25 && y <= game.camera.y + VIEW_HEIGHT + 25;
       for (const car of game.traffic) if (visible(car)) paintCar(ctx, car, 'civilian');
       for (const walker of game.walkers) if (visible(walker)) paintWalker(ctx, walker, false);
       for (const tuner of game.tuners) {
-        if (tuner.target === 'echo' && game.echo) tether(ctx, tuner, game.echo, true);
+        if (tuner.target === 'echo' && game.echo) {
+          paintTunerBeam(ctx, tuner, game.echo);
+          tether(ctx, tuner, game.echo, true);
+        }
         if (!visible(tuner)) continue;
         paintCar(ctx, tuner, 'tuner');
         diamond(ctx, tuner.x, tuner.y - 17, 4, tuner.target === 'echo' ? PINK : WHITE);
@@ -705,13 +981,19 @@ export function makeView(canvas, world) {
       if (game.echo) paintCar(ctx, game.echo, 'echo');
       paintCar(ctx, game.player, 'live');
       if (game.walker) paintWalker(ctx, game.walker, true);
+      paintDoorCue(ctx, game);
       const actor = liveActor(game);
-      if (game.contact) arc(ctx, actor.x, actor.y, 18, game.contact / 120, PINK);
+      if (game.contact) {
+        softLight(ctx, actor.x, actor.y, 28, '#FF53942E');
+        arc(ctx, actor.x, actor.y, 18, game.contact / 120, PINK, 2.5);
+      }
       ctx.restore();
+      ctx.drawImage(atmosphere, 0, 0);
       if (game.phase !== 'results') {
         pinObjective(ctx, game);
         paintHud(ctx, game, muted, miniGround);
       }
+      effects.drawScreen(ctx);
     },
   };
 }
