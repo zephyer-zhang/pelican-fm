@@ -1,47 +1,55 @@
-# Submission copy
+# Submission copy — Last Call on Pelican FM
 
-Editorial note for the team: the player-facing fields below describe the target release. Check every feature against the recorded build before pasting them into the submission form.
+Final copy for the Starfield Labs "Ultimate AI Game Hackathon" submission form. Paste the fields as-is; check against the recorded build (commit on `main`).
 
 ## Title
 
 Last Call on Pelican FM
 
-## Short description
+## Short description (<= 280 chars)
 
-Your getaway car is a radio station. Broadcast the last six seconds of your drive as a pink decoy, slip past the signal police and keep Pelican FM on air for one more shift.
+Your getaway car is a radio station. Record the last six seconds of your drive, hit REPLAY and a pink ghost of your coupe broadcasts the same line — watch the signal police tune into the recording while you take the next turn.
 
-## Long description
+## Long description (>= 100 words)
 
-The weather tape is late, a billboard has bought a minute of silence, and the signal police are closing in on the pier. You're the overnight driver for Pelican FM. Your dashboard recorder has six seconds of memory. Hit REPLAY on a corner and a pink copy of your coupe follows the line you just drove. Watch the patrol tune in to the recording while you take the next turn.
+The weather tape is late, a billboard has bought a minute of silence, and the signal police are closing in on the pier. You are the overnight driver for Pelican FM, a pirate radio station running a last shift in Pelican Parish: a flat, humid Gulf Coast town of motels, salt works and pink neon.
 
-We designed this game for players who have a few minutes and for the small arcade sites that want to give them a reason to come back. Each shift fits three calls into one coastal town. Deliver a tape, step out to take a sponsor off the air and bring a lucky listener home with a cold wanted dial. Spend your first fee on the car, then take home a playlist of the shift you actually played.
+Your dashboard recorder holds six seconds of memory. Hit REPLAY on a corner and a pink copy of your coupe follows the exact line you just drove, while the patrol's tuning beam locks onto the recording and not onto you. Use that gap to take the next street, finish the call and collect the fee. A shift is three calls: deliver the weather tape to the pier booth, step out to take a sponsor's billboard off the air, and bring a lucky listener home with a cold wanted dial. Spend your first fee on sticky tires or a longer aerial, then sign off with a playlist, a grade and a seed you can replay for a cleaner run.
 
-We use generative AI during production to draft local callers and create source art. We edit the lines for each caller's voice and turn the art into readable overhead sprites. A seeded rules engine picks from the finished calls using what happened on your drive. Everything needed for a shift loads with the game, so the station can stay on air even when your connection drops.
+Everything is drawn procedurally in Canvas 2D with synthesised Web Audio; after the page loads, a shift runs with the network disconnected. The game was built by AI coding agents under human direction: OpenAI Codex (GPT-6.2) for design, implementation and adversarial QA, Codex image generation for key art, and Kimi K3.1 Pro for the visual polish pass. The shipped build makes no model calls — the "broadcast director" that picks each night's calls is a seeded rules engine over an authored pool.
 
-## Track and technologies
+## Tech & tooling (list what applied; adjust to the form)
 
-- Suggested category if the form offers one: AI-assisted game development. Match the exact track name displayed at submission.
-- Used for design: OpenAI Codex. Record the exact model label from the session or production log before listing a model-specific tag such as GPT-6.2.
-- Intended release credits, to confirm against the repository: Codex for mission copy and development, Codex image generation for original sprite masters and cover art, vanilla JavaScript ES modules, HTML Canvas 2D, Web Audio API, localStorage and GitHub Pages. List each tool only after it contributes to the release. The director runs seeded JavaScript rules.
+- Vanilla JavaScript ES modules + HTML Canvas 2D + Web Audio API — no frameworks, no build step, no dependencies.
+- Deterministic 60 Hz fixed-step simulation, seeded RNG streams (map / traffic / calls), replayable by seed.
+- GitHub Pages static hosting; fully playable offline after load.
+- Built with: OpenAI Codex (GPT-6.2 Sol/Astra), Codex image generation (GPT-Image), Kimi K3.1 Pro (visual polish), human direction and QA.
+- AI usage: design, code, adversarial QA and asset generation happened during production; runtime contains no AI model calls.
 
-## Cover brief
+## Links
 
-**Image prompt**
+- Play: https://zephyer-zhang.github.io/pelican-fm/
+- Code: https://github.com/zephyer-zhang/pelican-fm
+- Video: (attach MP4/WebM)
+- Cover: `shots/cover.jpg` (1920×1080, 16:9)
 
-> Compose a 1920 × 1080, 16:9 cover for an original coastal pirate-radio arcade game. Strict overhead view of a faded-shell coupe midway through a hard right turn at a moonlit pier junction. Its cyan headlights pick out the empty side street. Behind it, a translucent striped hot-pink copy of that same coupe retraces a six-beat ribbon on the boulevard. One small marked radio patrol follows the pink copy. Clearly separate the three silhouettes. Ink-blue asphalt, sun-bleached motel paint, dark teal water, one pool of sodium yellow beneath the pier booth. Crisp chunky pixel clusters, hard-edged shadows pointing southeast, restrained arcade print texture. Concentrate the junction and cars in the right two-thirds. Leave the upper left quiet and dark for typesetting. No text, logos, stars, recognizable franchises or borrowed city landmarks.
+## Cover image brief (done — for reference)
 
-Typeset “Last Call on Pelican FM” in warm ivory after export. At 320 × 180 the title, live car and pink double should all remain legible. Keep the marked patrol smaller than either coupe.
+1920×1080 key art: wet neon coastal boulevard at dusk, faded-shell coupe with cyan headlights in the foreground, translucent pink echo of the same car retracing a dashed pink recording line, one marked patrol with a pink tuning beam, radio tower and pier on the right, teal water, warm motel windows; left third kept dark for the title. Title typeset in warm ivory: LAST CALL ON PELICAN FM, tagline "Deliver the tapes. Send the tuners after your echo."
 
-## Public repo README outline
+## Repo README outline (implemented)
 
-1. **Title, pitch and Play button.** Add the actual GitHub Pages URL and a still of the replay turn with descriptive alt text.
-2. **Your first thirty seconds.** Start the shift, follow the cassette, fill the six bars and press R near a tuner. Include controls, mute, pause and reduced motion.
-3. **The shift.** Explain three contracts, fees, the single upgrade purchase and the grade. Give one reproducible showcase seed and the matching release ID.
-4. **Local play.** Download the release, serve its root with a local static HTTP server and open the localhost URL. Explain offline play after preload and the local save format.
-5. **How the station was made.** Link prompt samples, caller edits, image masters and finished assets; credit the tools actually used. Show the seeded director decision for one recorded run.
-6. **Inside the build.** Summarize the road graph, six-second buffer, fixed simulation step, replay checks and browser test results.
-7. **Credits and submission.** Identify contributors, asset/code licenses, public video, PDF slides and build version.
+1. Title, one-line pitch, Play button + live GitHub Pages URL, cover/key-art image.
+2. First 30 seconds: start, follow the cassette, fill six bars, press R near a tuner; controls/mute/pause.
+3. The shift: three contracts, fees, one upgrade, grades, seed replay.
+4. Local play: `python -m http.server 8000`; offline after load.
+5. How the station was made: AI pipeline (Codex + Kimi + image generation), seeded director, prompt/asset provenance.
+6. Inside the build: road graph, six-second buffer, fixed step, QA matrix and bug fixes.
+7. Credits, license (MIT), build version.
 
-## Submission assets to attach at release
+## Judge-facing notes (for our own reference)
 
-Provide the signed-out public repository and live Pages URL. Upload the captioned MP4 (target 2:35, maximum 5:00 and 300 MB), the 16:9 cover and a short PDF deck. Use four slides: the replay turn, a shift in three calls, one real prompt-to-play example, and the static-hosting use case with the Play URL. Use measured payload, verified browser results and final footage in the deck.
+- Application of technology: purpose-built deterministic simulation + recording/replay mechanic; AI-agent production pipeline with provenance.
+- Originality: the REPLAY broadcast is the core verb, not a GTA clone; pirate-radio framing is authored.
+- Business value: a 3-minute complete arcade session, replayable seeds, static hosting cost ≈ 0, easy to embed.
+- Presentation: 2–3 min demo video with captions; live Pages URL; screenshots; clean README.
