@@ -155,10 +155,10 @@ export function sidewalkExit(world, car) {
   return null;
 }
 
-export function clearPath(world, from, to) {
+export function clearPath(world, from, to, radius = RADIUS + 2) {
   const steps = Math.max(1, Math.ceil(distance(from, to) / 12));
   for (let i = 1; i <= steps; i++) {
-    if (collides(world, mix(from.x, to.x, i / steps), mix(from.y, to.y, i / steps), RADIUS + 2)) return false;
+    if (collides(world, mix(from.x, to.x, i / steps), mix(from.y, to.y, i / steps), radius)) return false;
   }
   return true;
 }

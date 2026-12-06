@@ -37,7 +37,7 @@
           <div><dt><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Accelerate / brake / reverse</dd></div>
           <div><dt><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></dt><dd>Steer</dd></div>
           <div><dt><kbd>Space</kbd></dt><dd>Handbrake</dd></div>
-          <div><dt><kbd>R</kbd></dt><dd>Replay a full take to divert nearby tuners</dd></div>
+          <div><dt><kbd>R</kbd></dt><dd>Replay a full take to divert one nearby tuner</dd></div>
           <div><dt><kbd>E</kbd> <kbd>WASD</kbd></dt><dd>Exit at a curb or re-enter at the door. Walk with WASD or arrows. Hold E at the sponsor button.</dd></div>
           <div><dt><kbd>Esc</kbd> <kbd>M</kbd></dt><dd>Pause / mute</dd></div>
         </dl>
@@ -53,6 +53,7 @@
           <button id="resume" class="primary">Resume <kbd>Esc</kbd></button>
           <button id="pause-controls" class="secondary">Controls</button>
         </div>
+        <button id="quit" class="secondary">End shift</button>
         <button id="mute" class="secondary mute" aria-pressed="false">Mute <kbd>M</kbd></button>
       </div>
     </section>
@@ -66,6 +67,7 @@
           <button id="tires" class="secondary">Sticky tires <small>Brake 230 → 299 px/s²</small></button>
           <button id="aerial" class="secondary">Long aerial <small>Capture 240 → 320 px</small></button>
         </div>
+        <button id="quit-upgrade" class="secondary mute">End shift</button>
       </div>
     </section>
     <section id="offer" class="overlay modal" aria-labelledby="offer-title" hidden>
@@ -76,6 +78,7 @@
         <p id="offer-action"></p>
         <p id="offer-receipt"></p>
         <button id="accept" class="primary">Take the call <kbd>Enter</kbd></button>
+        <button id="quit-offer" class="secondary">End shift</button>
       </div>
     </section>
     <section id="results" class="overlay modal" aria-labelledby="results-title" hidden>

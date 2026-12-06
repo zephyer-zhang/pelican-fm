@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdtemp } from 'node:fs/promises';
+import { browserChecks, capture } from './p2-browser.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ESCAPE_TICKS } from '../src/calls.js';
@@ -8,15 +9,20 @@ import { acceptCall, chooseUpgrade, currentCall, newGame, replayReady, stepGame 
 import { createWorld } from '../src/world.js';
 
 // Drive through the authored streets using the same inputs as a player.
-function runShift(api, useReplay, upgrade) {
+function runShift(api, useReplay, upgrade, busts = 0, retryContracts = false) {
   const length = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const angleDelta = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
   const checkpoints = [];
   let replayAt = null;
+  const positions = [];
 
   function step(keys) {
     const events = api.step(keys);
     const state = api.state();
+    if (state.ticks % 60 === 0) {
+      const actor = state.walker ?? state.player;
+      positions.push([state.ticks, Math.round(actor.x * 100), Math.round(actor.y * 100), state.wanted, state.cash]);
+    }
     if (events.some(event => event.type === 'replay') && state.call.type === 'delivery') {
       if (state.targets[0] !== 'echo') throw new Error('Opening tuner did not divert');
       replayAt = state.ticks;
@@ -24,6 +30,11 @@ function runShift(api, useReplay, upgrade) {
     return state;
   }
 
+  for (let attempt = 0; attempt < busts; attempt++) {
+    for (let tick = 0; tick < 1200 && api.state().recoveries === attempt; tick++)
+      step({ up: true });
+    if (api.state().recoveries !== attempt + 1) throw new Error('Expected a pier bust');
+  }
   for (let i = 0; api.state().phase === 'active' && i < 1800; i++) {
     const { player, wanted, usedReplay, tapeSamples } = api.state();
     step({ up: player.x < 1290, handbrake: player.x >= 1290,
@@ -98,7 +109,7 @@ function runShift(api, useReplay, upgrade) {
     })}`);
   }
 
-  function sabotage() {
+  function sabotage(waitForBust = false) {
     let s = step({ interactPressed: true });
     if (!s.walker) throw new Error('Could not exit at billboard bay');
     const button = s.call.button;
@@ -112,6 +123,12 @@ function runShift(api, useReplay, upgrade) {
     if (s.flipped || s.buttonHeld !== 59) throw new Error('Billboard hold ended early');
     s = step({ interact: true });
     if (!s.flipped || s.wanted !== 2) throw new Error('Billboard did not flip and add two stars');
+    if (waitForBust) {
+      const start = s.recoveries;
+      for (let n = 0; n < 1800 && s.recoveries === start; n++) s = step({});
+      if (s.recoveries !== start + 1 || s.flipped || s.walker) throw new Error('Sabotage bust failed to reset');
+      return;
+    }
     const door = { x: s.player.x + 10 * Math.sin(s.player.heading), y: s.player.y - 10 * Math.cos(s.player.heading) };
     for (let n = 0; n < 160 && length(s.walker, door) > 16; n++) walkToward(door);
     s = step({ interactPressed: true });
@@ -124,13 +141,26 @@ function runShift(api, useReplay, upgrade) {
     const { call, wanted, targets, walkers, traffic } = api.state();
     if (walkers !== 12 || traffic.length !== 8) throw new Error('Missing ambient actors');
     if (call.type === 'escape' && (wanted !== index + 1 || targets.length !== wanted)) throw new Error('Wrong starting heat');
+    if (retryContracts) {
+      const before = api.state();
+      if (call.type === 'escape') {
+        for (let i = 0; i < 4500; i++) step({ up: true });
+        if (api.state().callTicks !== 0) throw new Error('Escape did not time out');
+      } else {
+        approach(previous);
+        sabotage(true);
+      }
+      const after = api.state();
+      if (after.cash !== before.cash || after.fees !== before.fees || after.upgrade !== before.upgrade ||
+          after.recoveries !== before.recoveries + 1) throw new Error('Retry lost earned progress');
+    }
     approach(previous);
     if (call.type === 'sabotage') sabotage();
     checkpoints.push(api.state().fees);
   }
   const { playlist, ticks, fees, cash, recoveries, phase } = api.state();
   if (phase !== 'results' || fees !== 230 || cash !== (upgrade === 'bank' ? 230 : 180)) throw new Error('Incorrect shift totals');
-  return { playlist, ticks, fees, cash, recoveries, replayAt, checkpoints };
+  return { playlist, ticks, fees, cash, recoveries, replayAt, checkpoints, positions };
 }
 
 function simApi(seed) {
@@ -253,6 +283,7 @@ async function withEdge(run) {
       }
       throw new Error(`Page did not start: ${url}`);
     }
+    await send('Page.enable');
     await send('Runtime.enable');
     await send('Log.enable');
     await run({ evaluate, open, send });
@@ -265,27 +296,22 @@ async function withEdge(run) {
 }
 
 checkRecovery();
-const references = fixtures.map(({ seed, replay, upgrade }) => {
-  const result = runShift(simApi(seed), replay, upgrade);
-  assert.deepEqual(runShift(simApi(seed), replay, upgrade), result);
-  console.log({ seed, upgrade, ...result });
+if (process.argv.includes('--matrix')) {
+  for (let seed = 0; seed < 10; seed++) fixtures.push({ seed, replay: seed % 2 === 0, upgrade: 'bank' });
+  fixtures.push({ seed: 7, replay: true, upgrade: 'aerial', busts: 1 },
+    { seed: 3, replay: false, upgrade: 'tires', retryContracts: true });
+}
+const references = fixtures.map(({ seed, replay, upgrade, busts = 0, retryContracts = false }) => {
+  const result = runShift(simApi(seed), replay, upgrade, busts, retryContracts);
+  assert.deepEqual(runShift(simApi(seed), replay, upgrade, busts, retryContracts), result);
+  assert.equal(result.recoveries, retryContracts ? 2 : busts);
+  console.log({ seed, upgrade, ticks: result.ticks, fees: result.fees, recoveries: result.recoveries });
   return result;
 });
 
-if (process.argv.includes('--matrix')) {
-  const failures = [];
-  for (let seed = 0; seed < 10; seed++) {
-    try {
-      const { playlist, ticks, fees } = runShift(simApi(seed), seed % 2 === 0, 'bank');
-      console.log({ seed, playlist, ticks, fees });
-    } catch (error) {
-      failures.push(`Seed ${seed}: ${error.message}`);
-    }
-  }
-  assert.deepEqual(failures, []);
-}
-
 if (process.argv.includes('--edge')) await withEdge(async ({ evaluate, open, send }) => {
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  await browserChecks({ open, send, evaluate });
   for (const [query, condition] of [
     ['', '!document.querySelector("#title").hidden'],
     ['?debug=1&seed=7&scene=delivery', '__pelican().call.type === "delivery" && __pelican().ticks === 345'],
@@ -296,18 +322,21 @@ if (process.argv.includes('--edge')) await withEdge(async ({ evaluate, open, sen
   ]) {
     await open(query);
     assert.ok(await evaluate(condition), query);
+    const shot = { delivery: 'delivery', billboard: 'sabotage', chase: 'escape' }[new URLSearchParams(query).get('scene')];
+    if (shot && process.argv.includes('--shots')) await capture(send, evaluate, shot);
     assert.deepEqual(await evaluate('window.__errors'), [], query);
   }
-  for (const [index, { seed, replay, upgrade }] of fixtures.entries()) {
+  for (const [index, { seed, replay, upgrade, busts = 0, retryContracts = false }] of fixtures.entries()) {
     await open(`?debug=1&manual=1&seed=${seed}`);
     const result = await evaluate(`(${runShift.toString()})({
       state: window.__pelican,
       step: window.__step,
       purchase: key => document.getElementById(key).click(),
       accept: () => document.getElementById('accept').click(),
-    }, ${replay}, ${JSON.stringify(upgrade)})`);
+    }, ${replay}, ${JSON.stringify(upgrade)}, ${busts}, ${retryContracts})`);
     assert.deepEqual(result, references[index]);
-    assert.equal(await evaluate('document.querySelector("#grade").textContent'), 'Gold');
+    assert.equal(await evaluate('document.querySelector("#grade").textContent'), ['Gold', 'Silver', 'Bronze'][result.recoveries]);
+    if (busts === 1 && process.argv.includes('--shots')) await capture(send, evaluate, 'results');
     assert.equal(await evaluate('document.querySelector("#fees").textContent'), '$230');
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter' });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter' });

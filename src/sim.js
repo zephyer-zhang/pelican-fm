@@ -1,7 +1,7 @@
 import { bumpTraffic, makeStreetActors, moveStreetActors } from './actors.js';
 import { BUTTON_TICKS, ESCAPE_TICKS, PARK_TICKS, UPGRADES, UPGRADE_COST, chooseLineup, inBay, makeCall, stopped } from './calls.js';
 import { angleGap, clamp, distance, mix } from './util.js';
-import { BAYS, BILLBOARDS, STATION, VIEW_HEIGHT, VIEW_WIDTH, clearPath, followCamera, moveBody, nearestRoad, roadField, sidewalkExit } from './world.js';
+import { BAYS, BILLBOARDS, STATION, VIEW_HEIGHT, VIEW_WIDTH, clearPath, followCamera, moveBody, missionBays, nearestRoad, roadField, sidewalkExit } from './world.js';
 
 export const STEP = 1 / 60;
 export const REPLAY_SAMPLES = 60;
@@ -57,6 +57,7 @@ function resetCall(game) {
   game.flipped = false;
   game.callTicks = 0;
   game.gates = 0;
+  if (game.callIndex === 0) game.usedReplay = false;
   game.bumpCooldown = 0;
   game.notice = null;
   Object.assign(game, makeStreetActors(game.world));
@@ -97,7 +98,7 @@ export const liveActor = game => game.walker ?? game.player;
 export function objective(game) {
   const call = currentCall(game);
   if (call.type !== 'sabotage') return call.bay;
-  if (game.flipped) return game.player;
+  if (game.flipped || (game.walker && !inBay(call.bay, game.player))) return game.player;
   return game.walker ? call.button : call.bay;
 }
 
@@ -143,6 +144,7 @@ function updateReplay(game, activate, events) {
     }
     const path = readTape(game.tape);
     game.echo = { ...path[0], path, ticks: 0 };
+    game.tape = blankTape(transform(game.player));
     if (game.callIndex === 0) game.usedReplay = true;
     const radius = game.upgrade === 'aerial' ? 320 : 240;
     let best = radius;
@@ -178,7 +180,8 @@ function summon(game) {
   const offset = tutorial ? 156 : 260;
   const point = { x: player.x + offset * Math.cos(angle), y: player.y + offset * Math.sin(angle) };
   const eligible = game.world.roadNodes.filter(node =>
-    distance(node, player) >= 120 && game.tuners.every(tuner => distance(tuner, node) >= 65) &&
+    distance(node, player) >= 120 && missionBays.every(bay => distance(node, bay) >= 48) &&
+    game.tuners.every(tuner => distance(tuner, node) >= 65) &&
     game.traffic.every(car => distance(car, node) >= 26));
   const { x, y } = game.camera;
   const outside = eligible.filter(node =>
@@ -186,7 +189,7 @@ function summon(game) {
   const entrances = !tutorial && outside.length ? outside : eligible;
   const start = entrances.reduce((nearest, node) =>
     distance(node, point) < distance(nearest, point) ? node : nearest, entrances[0]);
-  game.tuners.push({ x: start.x, y: start.y, heading: player.heading, target: 'live', waypoint: null });
+  game.tuners.push({ x: start.x, y: start.y, heading: player.heading, target: 'live', waypoint: null, contact: 0 });
 }
 
 function addHeat(game, stars) {
@@ -210,7 +213,11 @@ function checkGate(game, events) {
 function moveTuner(game, tuner, signal, rank) {
   const { world } = game;
   let target = signal;
-  const direct = distance(tuner, signal) < 176 && clearPath(world, tuner, signal);
+  const range = distance(tuner, signal);
+  // The tuner stops one car-length short. A wall behind the signal needn't clear its body.
+  const approach = Math.max(0, 1 - 12 / Math.max(1, range));
+  const stop = { x: mix(tuner.x, signal.x, approach), y: mix(tuner.y, signal.y, approach) };
+  const direct = range < 176 && clearPath(world, tuner, stop);
   if (direct) {
     tuner.waypoint = null;
   } else {
@@ -239,7 +246,7 @@ function moveTuner(game, tuner, signal, rank) {
 
 function updateTuners(game, events) {
   let hot = false;
-  let contact = false;
+  game.contact = 0;
   const player = liveActor(game);
   for (let rank = 0; rank < game.tuners.length; rank++) {
     const tuner = game.tuners[rank];
@@ -251,10 +258,10 @@ function updateTuners(game, events) {
     moveTuner(game, tuner, tuner.target === 'echo' ? game.echo : player, rank);
     const gap = distance(tuner, player);
     const live = tuner.target === 'live';
-    contact ||= live && gap <= 23;
+    tuner.contact = live && gap <= 23 ? tuner.contact + 1 : 0;
+    game.contact = Math.max(game.contact, tuner.contact);
     hot ||= live && gap <= 96;
   }
-  game.contact = contact ? game.contact + 1 : 0;
   if (game.contact >= CONTACT_TICKS) {
     retryCall(game, 'bust', 'Busted / Back on air from the call start', events);
     return true;
@@ -264,7 +271,8 @@ function updateTuners(game, events) {
     game.wanted--;
     // Preserve a diverted tuner as the visible payoff when another is still live.
     const liveIndex = game.tuners.findIndex(tuner => tuner.target === 'live');
-    game.tuners.splice(Math.max(0, liveIndex), 1);
+    const [removed] = game.tuners.splice(Math.max(0, liveIndex), 1);
+    if (game.echo?.tuner === removed) game.echo.tuner = null;
     game.cool = 0;
     events.push({ type: 'cool', caption: game.wanted ? 'Signal fading / One star cleared' : 'Tuner lost / Dial COLD' });
   }
@@ -341,13 +349,17 @@ export function driverDoor(player) {
 export function byDoor(game) {
   const { player, walker } = game;
   const door = driverDoor(player);
-  return walker && distance(walker, door) <= 24 && clearPath(game.world, walker, door);
+  return walker && distance(walker, door) <= 24 && clearPath(game.world, walker, player, WALK_RADIUS);
 }
 
 function interact(game, keys, events) {
   const car = game.player;
   if (!game.walker) {
-    if (!keys.interactPressed || !stopped(car)) return false;
+    if (!keys.interactPressed) return false;
+    if (!stopped(car)) {
+      game.notice = { text: 'Stop the coupe before getting out', ticks: 105 };
+      return false;
+    }
     const exit = sidewalkExit(game.world, car);
     if (!exit) {
       game.notice = { text: 'Pull up by a curb', ticks: 105 };
@@ -358,7 +370,7 @@ function interact(game, keys, events) {
     game.tape = blankTape(transform(car));
     return false;
   }
-  if (!game.flipped && byButton(game)) {
+  if (!game.flipped && byButton(game) && inBay(currentCall(game).bay, car)) {
     game.buttonHeld = keys.interact ? game.buttonHeld + 1 : 0;
     if (game.buttonHeld >= BUTTON_TICKS) {
       game.flipped = true;

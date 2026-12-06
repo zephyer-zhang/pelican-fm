@@ -27,9 +27,10 @@ let audioUnlocked = false;
 let last = null;
 let lag = 0;
 let demoReplay = false;
+let frozenScene = false;
 let needsRedraw = true;
 
-const ui = makeUi({ start, resume, mute, back, controls, accept, purchase });
+const ui = makeUi({ start, quit, resume, mute, back, controls, accept, purchase });
 
 function switchTo(next, focusId) {
   mode = next;
@@ -52,8 +53,8 @@ function start() {
   beginShift();
 }
 
-function beginShift() {
-  const preview = !game && debug;
+function beginShift(preview = false) {
+  frozenScene = preview && params.has('scene');
   game = newGame(world, {
     practice: preview ? params.get('call') : '',
     nearPier: preview && !autodrive && !manual && !params.has('call') && !params.has('scene'),
@@ -63,6 +64,13 @@ function beginShift() {
   demoReplay = false;
   switchTo('play');
   ui.announce(currentCall(game).intro);
+}
+
+function quit() {
+  sound.engine(null);
+  sound.setEnabled(false);
+  game = null;
+  switchTo('title', 'start');
 }
 
 function accept() {
@@ -117,7 +125,11 @@ window.addEventListener('keydown', event => {
     mute();
     return;
   }
-  if (!event.repeat && code === 'Enter') {
+  if (event.repeat && code === 'Enter') {
+    event.preventDefault();
+    return;
+  }
+  if (code === 'Enter') {
     const button = event.target instanceof HTMLButtonElement ? event.target.id : '';
     if (mode === 'results' || (mode === 'title' && (!button || button === 'start'))) {
       event.preventDefault();
@@ -151,7 +163,7 @@ window.addEventListener('keydown', event => {
 window.addEventListener('keyup', event => held.delete(event.code));
 
 function lostFocus() {
-  if (mode === 'play' && !autodrive && !(debug && (manual || params.has('scene')))) pause();
+  if (mode === 'play' && !autodrive && !manual && !frozenScene) pause();
 }
 
 window.addEventListener('blur', lostFocus);
@@ -204,7 +216,7 @@ function update(inputs = getInputs()) {
 }
 
 function frame(now) {
-  if (mode === 'play' && !manual && !(debug && params.has('scene'))) {
+  if (mode === 'play' && !manual && !frozenScene) {
     if (last !== null) lag = Math.min(lag + (now - last) / 1000, STEP * 4);
     last = now;
     for (let i = 0; i < 4 && lag >= STEP - 1e-8 && mode === 'play'; i++) {
@@ -222,7 +234,7 @@ function frame(now) {
 }
 
 if (debug) {
-  beginShift();
+  beginShift(true);
   const scene = params.get('scene');
   if (scene === 'delivery') {
     for (let i = 0; i < 345; i++) update({ up: true });
@@ -259,7 +271,7 @@ if (debug) {
     followCamera(game.camera, game.player, STEP, true);
     showIntermission();
   }
-  window.__pelican = () => ({
+  window.__pelican = () => game ? ({
     mode, seed, muted, ticks: game.ticks, player: { ...game.player }, cash: game.cash,
     phase: game.phase, call: currentCall(game), wanted: game.wanted, cooling: game.cool,
     fees: game.fees, upgrade: game.upgrade, callTicks: game.callTicks, usedReplay: game.usedReplay,
@@ -270,7 +282,7 @@ if (debug) {
     traffic: game.traffic.map(({ id, x, y, heading, speed }) => ({ id, x, y, heading, speed })),
     walkers: game.walkers.length,
     playlist: game.playlist.map(({ type, fee, ticks, bay }) => ({ type, fee, ticks, district: bay.id })),
-  });
+  }) : { mode, seed, muted };
   if (manual) window.__step = keys => mode === 'play' ? update(keys) : [];
 }
 

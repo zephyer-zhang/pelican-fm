@@ -73,6 +73,9 @@ export function makeStreetActors(world) {
   return { traffic, walkers };
 }
 
+const APPROACH_RADIUS = 84;
+const STOP_RADIUS = 70;
+
 function junctionPriority(traffic, tick) {
   const owners = new Map();
   const arrivals = new Map();
@@ -80,7 +83,7 @@ function junctionPriority(traffic, tick) {
     if (car.junction && distance(car, car.junction) > 47) car.junction = null;
     if (car.junction) owners.set(car.junction.id, car);
     const junction = car.path[car.next].junction;
-    if (distance(car, car.path[car.next]) > 55 || car.junction?.id === junction.id) continue;
+    if (distance(car, junction) > APPROACH_RADIUS || car.junction?.id === junction.id) continue;
     car.arrived ??= tick;
     const first = arrivals.get(junction.id);
     if (!first || car.arrived < first.arrived || (car.arrived === first.arrived && car.id < first.id)) {
@@ -111,8 +114,10 @@ export function moveStreetActors(game, dt, player) {
       const laneWidth = other === coupe ? 8 : 17;
       if (ahead > 0 && ahead < 65 && across < laneWidth) speed = Math.min(speed, Math.max(0, (ahead - 29) * 2.8));
     }
-    const waiting = gap <= 55 && owners.get(target.junction.id) !== car;
-    car.speed = waiting ? Math.min(speed, Math.max(0, (gap - 48) * 5)) : speed;
+    // Measure from the shared crossing; turn waypoints are offset by one lane.
+    const junctionGap = distance(car, target.junction);
+    const waiting = junctionGap <= APPROACH_RADIUS && owners.get(target.junction.id) !== car;
+    car.speed = waiting ? Math.min(speed, Math.max(0, (junctionGap - STOP_RADIUS) * 5)) : speed;
     const stride = Math.min(gap, car.speed * dt);
     car.x += ux * stride;
     car.y += uy * stride;

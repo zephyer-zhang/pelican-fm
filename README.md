@@ -20,13 +20,14 @@ Any static HTTP server works. The browser loads the HTML, CSS and relative JavaS
 | A / ← and D / → | Steer |
 | Space | Handbrake |
 | R | Broadcast a full, moving six-second take |
+| E | Exit a stopped coupe by a curb, re-enter at the driver's door, or hold at the sponsor button |
 | Esc | Pause or resume |
 | M | Mute or unmute |
 | Enter on results | Start a new shift |
 
-Follow the cassette pin to a striped bay and hold the car still for half a second. Each tape earns $60. A tuner within 240 px of your echo switches to the recording. Break live pursuit for four seconds to drop a wanted star. Two continuous seconds of contact with a live-target tuner sends you back to the start of the current call. Finish three tapes for Gold with zero recoveries, Silver with one, or Bronze with two or more.
+Follow the cassette pin and stop in the striped bay for half a second to earn $60. Bank the fee or spend $50 on an upgrade. The shift also includes an Escape ($90) and a Sabotage ($80). REPLAY diverts the closest tuner within 240 px of your coupe, or 320 px with the long aerial. Four seconds clear of live pursuit removes one star. Two continuous seconds of contact with the same live-target tuner restarts the call. Finish with zero recoveries for Gold, one for Silver, or two or more for Bronze. Use **End shift** in the pause menu or between calls to return to the title.
 
-Use `?seed=123` to fix the order of the last two calls and the cosmetic variations. `?debug=1&seed=7` starts on the pier approach. Add `&autodrive=1` to run the first delivery and REPLAY from the garage for capture.
+Use `?seed=123` to repeat the city and caller draw. Using REPLAY on the successful opening delivery influences the order of the last two calls. `?debug=1&seed=7` starts on the pier approach. Add `&autodrive=1` to run the first delivery and REPLAY from the garage for capture.
 
 ## Architecture
 
@@ -45,4 +46,4 @@ The game uses a north-up 640 × 360 Canvas 2D view, a 48 × 36 tile city and a 6
 
 Codex assisted with implementation, procedural art code, delivery copy and verification. The shipped game runs deterministic JavaScript rules and synthesizes its own audio. Cover art is a separate production asset.
 
-[P0 build and verification notes](docs/P0-STATUS.md) · [MIT License](LICENSE)
+[P2 QA report](docs/P2-QA.md) · [P0 build and verification notes](docs/P0-STATUS.md) · [MIT License](LICENSE)

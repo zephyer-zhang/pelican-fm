@@ -1,4 +1,4 @@
-import { BUTTON_TICKS, ESCAPE_TICKS, PARK_TICKS } from './calls.js';
+import { BUTTON_TICKS, ESCAPE_TICKS, PARK_TICKS, inBay } from './calls.js';
 import { byButton, byDoor, currentCall, liveActor, objective, replayPath, replayReady } from './sim.js';
 import { clamp, distance } from './util.js';
 import { COLS, ROWS, TILE, WIDTH, HEIGHT, VIEW_WIDTH, VIEW_HEIGHT, ROAD, WATER, DECK, BAYS, BILLBOARDS } from './world.js';
@@ -461,17 +461,24 @@ function paintHud(ctx, game, muted, miniGround) {
   label(ctx, `${Math.round(distance(target, liveActor(game)) / 3.2)} m`, 246, 23, { align: 'right', color: YELLOW });
   let task = `Deliver to ${call.bay.name}`;
   let hint = game.parked ? 'Hold still to go on air' : call.intro;
+  if (call.type === 'delivery' && !game.parked && game.callTicks > 180) hint = 'Stop in the striped bay for half a second';
   if (call.type === 'escape') {
     task = game.wanted ? 'Lose the tuners' : `Stop at ${call.bay.name}`;
     const seconds = Math.max(0, Math.ceil((ESCAPE_TICKS - game.callTicks) / 60));
-    hint = `${seconds}s left / ${game.wanted ? 'Park with a COLD dial' : 'Dial COLD'}`;
+    const action = game.walker ? (byDoor(game) ? 'Press E to get in' : 'Walk back to the coupe')
+      : game.wanted ? 'Park with a COLD dial' : 'Dial COLD';
+    hint = `${seconds}s left / ${action}`;
   } else if (call.type === 'sabotage') {
     task = game.flipped ? 'Return to the coupe' : game.walker ? 'Flip the sponsor button' : 'Park at the billboard';
     if (game.flipped) hint = byDoor(game) ? 'Press E to get in' : 'Walk to the driver’s door';
-    else if (byButton(game)) hint = 'Hold E for 1 second';
-    else if (!game.walker && distance(game.player, call.bay) < 82) hint = 'Stop and press E to get out';
+    else if (game.walker && !inBay(call.bay, game.player)) {
+      task = 'Park the coupe in the striped bay';
+      hint = byDoor(game) ? 'Press E to get in' : 'Walk back to the coupe';
+    } else if (byButton(game)) hint = 'Hold E for 1 second';
+    else if (!game.walker && inBay(call.bay, game.player)) hint = 'Stop and press E to get out';
+    else if (!game.walker && distance(game.player, call.bay) < 82) hint = 'Pull into the striped bay';
   }
-  if (game.walker && call.type !== 'sabotage') hint = byDoor(game) ? 'Press E to get in' : 'On foot / Walk back to the coupe';
+  if (game.walker && call.type === 'delivery') hint = byDoor(game) ? 'Press E to get in' : 'On foot / Walk back to the coupe';
   label(ctx, task, 18, 39, { size: 13 });
   label(ctx, hint, 18, 54, { size: 9, color: MUTED });
   panel(ctx, 503, 10, 127, 52);
