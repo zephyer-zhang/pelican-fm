@@ -22,7 +22,7 @@
       <div class="frequency"><span class="led"></span> 87.9 FM <span class="separator"></span> PELICAN PARISH</div>
       <div class="title-copy">
         <h1 id="game-title">LAST CALL<span>ON PELICAN FM</span></h1>
-        <p>Deliver the tapes.<br>Send the tuners after your echo.</p>
+        <p>Finish the last radio shift.<br>Send the tuners after your echo.</p>
         <div class="actions">
           <button id="start" class="primary">Go on air <kbd>Enter</kbd></button>
           <button id="title-controls" class="secondary">Controls</button>
@@ -38,6 +38,7 @@
           <div><dt><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></dt><dd>Steer</dd></div>
           <div><dt><kbd>Space</kbd></dt><dd>Handbrake</dd></div>
           <div><dt><kbd>R</kbd></dt><dd>Replay a full take to divert nearby tuners</dd></div>
+          <div><dt><kbd>E</kbd> <kbd>WASD</kbd></dt><dd>Exit at a curb or re-enter at the door. Walk with WASD or arrows. Hold E at the sponsor button.</dd></div>
           <div><dt><kbd>Esc</kbd> <kbd>M</kbd></dt><dd>Pause / mute</dd></div>
         </dl>
         <p>Stop inside the striped bay for half a second to deliver a tape.</p>
@@ -55,6 +56,28 @@
         <button id="mute" class="secondary mute" aria-pressed="false">Mute <kbd>M</kbd></button>
       </div>
     </section>
+    <section id="upgrade" class="overlay modal" aria-labelledby="upgrade-title" hidden>
+      <div class="card">
+        <p id="upgrade-signoff"></p>
+        <h2 id="upgrade-title">Pit stop</h2>
+        <p id="upgrade-balance"></p>
+        <div class="upgrade-actions">
+          <button id="bank" class="primary">Bank the fee <kbd>Enter</kbd></button>
+          <button id="tires" class="secondary">Sticky tires <small>Brake 230 → 299 px/s²</small></button>
+          <button id="aerial" class="secondary">Long aerial <small>Capture 240 → 320 px</small></button>
+        </div>
+      </div>
+    </section>
+    <section id="offer" class="overlay modal" aria-labelledby="offer-title" hidden>
+      <div class="card">
+        <div id="offer-district" class="frequency"></div>
+        <h2 id="offer-title"></h2>
+        <p id="offer-intro"></p>
+        <p id="offer-action"></p>
+        <p id="offer-receipt"></p>
+        <button id="accept" class="primary">Take the call <kbd>Enter</kbd></button>
+      </div>
+    </section>
     <section id="results" class="overlay modal" aria-labelledby="results-title" hidden>
       <div class="card result-card">
         <div class="frequency"><span class="led"></span> 87.9 FM <span class="separator"></span> SHIFT COMPLETE</div>
@@ -66,6 +89,8 @@
           <div><dt>Grade</dt><dd id="grade"></dd></div>
         </dl>
         <ol id="playlist" aria-label="Broadcast playlist"></ol>
+        <p id="results-signoff"></p>
+        <p id="results-seed"></p>
         <button id="restart" class="primary">New shift <kbd>Enter</kbd></button>
       </div>
     </section>

@@ -1,13 +1,15 @@
-import { makeCalls, parkTick } from './calls.js';
+import { bumpTraffic, makeStreetActors, moveStreetActors } from './actors.js';
+import { BUTTON_TICKS, ESCAPE_TICKS, PARK_TICKS, UPGRADES, UPGRADE_COST, chooseLineup, inBay, makeCall, stopped } from './calls.js';
 import { angleGap, clamp, distance, mix } from './util.js';
-import { BAYS, STATION, clearPath, followCamera, moveBody, nearestRoad, roadField } from './world.js';
+import { BAYS, BILLBOARDS, STATION, VIEW_HEIGHT, VIEW_WIDTH, clearPath, followCamera, moveBody, nearestRoad, roadField, sidewalkExit } from './world.js';
 
 export const STEP = 1 / 60;
 export const REPLAY_SAMPLES = 60;
 const SAMPLE_TICKS = 6;
 const COOL_TICKS = 240;
 const CONTACT_TICKS = 120;
-const TUNE_RADIUS = 240;
+const BUTTON_RADIUS = 20;
+const WALK_RADIUS = 6;
 
 const blankTape = pose => ({ frames: new Array(REPLAY_SAMPLES), head: 0, count: 0, ticks: 0, before: pose });
 const transform = ({ x, y, heading }) => ({ x, y, heading });
@@ -43,6 +45,7 @@ function record(tape, player) {
 function resetCall(game) {
   const pose = game.curb;
   game.player = { ...pose, speed: 0, vx: 0, vy: 0 };
+  game.walker = null;
   game.tape = blankTape(transform(pose));
   game.echo = null;
   game.tuners = [];
@@ -50,17 +53,37 @@ function resetCall(game) {
   game.cool = 0;
   game.contact = 0;
   game.parked = 0;
-  game.travel = 0;
+  game.buttonHeld = 0;
+  game.flipped = false;
+  game.callTicks = 0;
   game.gates = 0;
+  game.bumpCooldown = 0;
+  game.notice = null;
+  Object.assign(game, makeStreetActors(game.world));
   followCamera(game.camera, game.player, STEP, true);
+  addHeat(game, game.startHeat);
 }
 
-export function newGame(world, { debug = false, autodrive = false } = {}) {
-  const curb = debug && !autodrive ? { x: BAYS.pier.x - 39, y: BAYS.pier.y, heading: 0 } : STATION;
+export function newGame(world, { practice = '', district = 'motel', final = false, nearPier = false } = {}) {
   const game = {
-    world, calls: makeCalls(world.seed), callIndex: 0, curb, camera: { x: 0, y: 0 },
-    cash: 0, ticks: 0, recoveries: 0, finished: false, player: null, notice: null,
+    world, calls: [makeCall('delivery')], playlist: [], callIndex: 0,
+    curb: nearPier ? { x: BAYS.pier.x - 39, y: BAYS.pier.y, heading: 0 } : STATION,
+    camera: { x: 0, y: 0 }, cash: 0, fees: 0, ticks: 0, recoveries: 0,
+    phase: 'active', upgrade: null, upgradeOffered: false, usedReplay: false,
+    startHeat: 0,
   };
+  if (practice === 'escape' || practice === 'sabotage') {
+    const other = practice === 'escape' ? 'sabotage' : 'escape';
+    const otherDistrict = district === 'motel' ? 'works' : 'motel';
+    const selected = makeCall(practice, district);
+    const alternate = makeCall(other, otherDistrict);
+    game.calls.push(...(final ? [alternate, selected] : [selected, alternate]));
+    game.callIndex = final ? 2 : 1;
+    game.curb = practice === 'sabotage'
+      ? { ...selected.bay, heading: selected.bay.wide ? Math.PI : Math.PI / 2 }
+      : { x: 1200, y: 256, heading: Math.PI };
+    game.startHeat = practice === 'escape' ? (final ? 3 : 2) : 0;
+  }
   resetCall(game);
   return game;
 }
@@ -69,14 +92,23 @@ export function currentCall(game) {
   return game.calls[Math.min(game.callIndex, game.calls.length - 1)];
 }
 
-function drive(world, player, keys) {
+export const liveActor = game => game.walker ?? game.player;
+
+export function objective(game) {
+  const call = currentCall(game);
+  if (call.type !== 'sabotage') return call.bay;
+  if (game.flipped) return game.player;
+  return game.walker ? call.button : call.bay;
+}
+
+function drive(world, player, keys, brake) {
   const throttle = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
   const turn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
   if (keys.handbrake) {
     player.speed = Math.sign(player.speed) * Math.max(0, Math.abs(player.speed) - 375 * STEP);
   } else if (throttle) {
     const braking = player.speed * throttle < 0;
-    const rate = braking ? 230 : throttle > 0 ? 130 : 90;
+    const rate = braking ? brake : throttle > 0 ? 130 : 90;
     player.speed += throttle * rate * STEP;
     if (braking && player.speed * throttle > 0) player.speed = 0;
     player.speed = clamp(player.speed, -65, 190);
@@ -99,6 +131,7 @@ function drive(world, player, keys) {
 
 function updateReplay(game, activate, events) {
   if (!game.echo) {
+    if (game.walker) return;
     if (!activate) {
       record(game.tape, game.player);
       return;
@@ -110,8 +143,16 @@ function updateReplay(game, activate, events) {
     }
     const path = readTape(game.tape);
     game.echo = { ...path[0], path, ticks: 0 };
-    game.notice = { text: 'Recording on air.', ticks: 110 };
-    events.push({ type: 'replay' });
+    if (game.callIndex === 0) game.usedReplay = true;
+    const radius = game.upgrade === 'aerial' ? 320 : 240;
+    let best = radius;
+    for (const tuner of game.tuners) {
+      const gap = distance(tuner, game.player);
+      if (gap > best || (gap === best && game.echo.tuner)) continue;
+      best = gap;
+      game.echo.tuner = tuner;
+    }
+    events.push({ type: 'replay', caption: game.echo.tuner ? 'Tape sweep / Tuner diverted' : 'Tape sweep / Echo on air' });
     return;
   }
   const echo = game.echo;
@@ -131,48 +172,48 @@ function updateReplay(game, activate, events) {
 }
 
 function summon(game) {
-  const player = game.player;
-  let point;
-  if (game.callIndex === 0) {
-    const tail = game.tape.before;
-    // Start the opening tuner near the beginning of the broadcast path.
-    point = { x: tail.x + 144 * Math.cos(tail.heading), y: tail.y + 144 * Math.sin(tail.heading) };
-  } else {
-    const motion = Math.hypot(player.vx, player.vy) > 5 ? Math.atan2(player.vy, player.vx) : player.heading;
-    const angle = motion + Math.PI + (game.gates % 2 ? 0 : 0.6);
-    point = { x: player.x + 190 * Math.cos(angle), y: player.y + 190 * Math.sin(angle) };
-  }
+  const player = liveActor(game);
+  const tutorial = game.callIndex === 0;
+  const angle = player.heading + Math.PI + (tutorial ? 0 : game.tuners.length * 1.5);
+  const offset = tutorial ? 156 : 260;
+  const point = { x: player.x + offset * Math.cos(angle), y: player.y + offset * Math.sin(angle) };
   const eligible = game.world.roadNodes.filter(node =>
-    distance(node, player) >= 120 && game.tuners.every(tuner => distance(tuner, node) >= 55));
-  const start = eligible.reduce((nearest, node) =>
-    distance(node, point) < distance(nearest, point) ? node : nearest, eligible[0]);
-  game.tuners.push({ ...transform({ ...start, heading: player.heading }), target: 'live', touch: 0, waypoint: null });
+    distance(node, player) >= 120 && game.tuners.every(tuner => distance(tuner, node) >= 65) &&
+    game.traffic.every(car => distance(car, node) >= 26));
+  const { x, y } = game.camera;
+  const outside = eligible.filter(node =>
+    node.x < x - 18 || node.x > x + VIEW_WIDTH + 18 || node.y < y - 18 || node.y > y + VIEW_HEIGHT + 18);
+  const entrances = !tutorial && outside.length ? outside : eligible;
+  const start = entrances.reduce((nearest, node) =>
+    distance(node, point) < distance(nearest, point) ? node : nearest, entrances[0]);
+  game.tuners.push({ x: start.x, y: start.y, heading: player.heading, target: 'live', waypoint: null });
 }
 
-function checkGates(game, events) {
-  const gate = game.gates;
-  const thresholds = game.callIndex === 0 ? [1050] : game.callIndex === 1 ? [300, 610] : [265, 510, 755];
-  const acrossPier = game.callIndex === 0 && game.travel >= 48 &&
-    game.player.x >= 1272 && Math.abs(game.player.y - 256) < 32;
-  if (gate >= thresholds.length || (game.travel < thresholds[gate] && !acrossPier)) return;
-  game.gates++;
-  if (game.wanted >= 3) return;
-  game.wanted++;
-  game.cool = 0;
-  summon(game);
-  events.push({ type: 'heat' });
+function addHeat(game, stars) {
+  const wanted = Math.min(3, game.wanted + stars);
+  if (wanted > game.wanted) game.cool = 0;
+  while (game.wanted < wanted) {
+    summon(game);
+    game.wanted++;
+  }
 }
 
-function moveTuner(game, tuner, signal, rank, fields) {
+function checkGate(game, events) {
+  if (game.callIndex !== 0 || game.gates) return;
+  const { x, y } = game.player;
+  if (x < 1272 || Math.abs(y - 256) >= 32) return;
+  game.gates = 1;
+  addHeat(game, 1);
+  events.push({ type: 'heat', caption: 'Ratings gate / Tuner on your signal' });
+}
+
+function moveTuner(game, tuner, signal, rank) {
   const { world } = game;
   let target = signal;
-  const direct = clearPath(world, tuner, signal);
+  const direct = distance(tuner, signal) < 176 && clearPath(world, tuner, signal);
   if (direct) {
     tuner.waypoint = null;
   } else {
-    const goal = nearestRoad(world, signal);
-    if (!fields.has(goal.id)) fields.set(goal.id, roadField(world, goal));
-    const field = fields.get(goal.id);
     if (!tuner.waypoint || distance(tuner, tuner.waypoint) <= 5) {
       let origin = nearestRoad(world, tuner);
       if (!clearPath(world, tuner, origin)) {
@@ -181,6 +222,7 @@ function moveTuner(game, tuner, signal, rank, fields) {
       }
       tuner.waypoint = origin;
       if (distance(tuner, origin) <= 6) {
+        const field = roadField(world, nearestRoad(world, signal));
         const next = origin.neighbors.find(id => field[id] >= 0 && field[id] < field[origin.id]);
         if (next !== undefined) tuner.waypoint = world.roads[next];
       }
@@ -191,33 +233,30 @@ function moveTuner(game, tuner, signal, rank, fields) {
   if (gap < (direct ? 12 : 2)) return;
   const heading = Math.atan2(target.y - tuner.y, target.x - tuner.x);
   tuner.heading += clamp(angleGap(tuner.heading, heading), -0.12, 0.12);
-  const stride = Math.min((140 + rank * 8) * STEP, gap);
+  const stride = Math.min((108 + rank * 7) * STEP, gap);
   moveBody(world, tuner, Math.cos(heading) * stride, Math.sin(heading) * stride);
 }
 
 function updateTuners(game, events) {
-  const fields = new Map();
   let hot = false;
-  game.contact = 0;
+  let contact = false;
+  const player = liveActor(game);
   for (let rank = 0; rank < game.tuners.length; rank++) {
     const tuner = game.tuners[rank];
-    const nextTarget = game.echo && distance(tuner, game.echo) <= TUNE_RADIUS ? 'echo' : 'live';
+    const nextTarget = game.echo?.tuner === tuner ? 'echo' : 'live';
     if (nextTarget !== tuner.target) {
       tuner.waypoint = null;
       tuner.target = nextTarget;
     }
-    moveTuner(game, tuner, tuner.target === 'echo' ? game.echo : game.player, rank, fields);
-    const gap = distance(tuner, game.player);
+    moveTuner(game, tuner, tuner.target === 'echo' ? game.echo : player, rank);
+    const gap = distance(tuner, player);
     const live = tuner.target === 'live';
-    tuner.touch = live && gap <= 23 ? tuner.touch + 1 : 0;
-    game.contact = Math.max(game.contact, tuner.touch);
+    contact ||= live && gap <= 23;
     hot ||= live && gap <= 96;
   }
+  game.contact = contact ? game.contact + 1 : 0;
   if (game.contact >= CONTACT_TICKS) {
-    game.recoveries++;
-    resetCall(game);
-    game.notice = { text: 'BUSTED / Back on air from the call start.', ticks: 180 };
-    events.push({ type: 'bust' });
+    retryCall(game, 'bust', 'Busted / Back on air from the call start', events);
     return true;
   }
   game.cool = game.wanted > 0 && !hot ? game.cool + 1 : 0;
@@ -227,42 +266,145 @@ function updateTuners(game, events) {
     const liveIndex = game.tuners.findIndex(tuner => tuner.target === 'live');
     game.tuners.splice(Math.max(0, liveIndex), 1);
     game.cool = 0;
+    events.push({ type: 'cool', caption: game.wanted ? 'Signal fading / One star cleared' : 'Tuner lost / Dial COLD' });
   }
   return false;
 }
 
-function payDelivery(game, events) {
+function retryCall(game, type, caption, events) {
+  game.recoveries++;
+  resetCall(game);
+  events.push({ type, caption });
+}
+
+function completeCall(game, events) {
   const call = currentCall(game);
+  game.fees += call.fee;
   game.cash += call.fee;
+  game.playlist.push({ ...call, ticks: game.callTicks });
+  if (game.callIndex === 0) game.calls.push(...chooseLineup(game.world.seed, game.usedReplay));
   game.callIndex++;
-  events.push({ type: 'delivery', notes: call.notes });
-  if (game.callIndex === game.calls.length) {
-    game.finished = true;
-    return;
+  events.push({ type: 'ident', notes: call.notes, caption: call.signoff });
+  game.phase = game.callIndex === game.calls.length ? 'results' : !game.upgradeOffered ? 'upgrade' : 'offer';
+}
+
+export function chooseUpgrade(game, key) {
+  if (game.phase !== 'upgrade') return;
+  if (key !== 'bank' && (!Object.hasOwn(UPGRADES, key) || game.cash < UPGRADE_COST)) return;
+  game.upgradeReceipt = key === 'bank' ? 'Banked the fee'
+    : `${UPGRADES[key].name} installed / ${UPGRADES[key].change}`;
+  if (key !== 'bank') {
+    game.upgrade = key;
+    game.cash -= UPGRADE_COST;
   }
-  game.curb = transform(game.player);
-  game.notice = { text: `+$${call.fee} / ${call.signoff}`, ticks: 180 };
-  game.parked = 0;
-  game.travel = 0;
-  game.gates = 0;
+  game.upgradeOffered = true;
+  game.phase = 'offer';
+}
+
+export function acceptCall(game) {
+  if (game.phase !== 'offer') return [];
+  const call = currentCall(game);
+  const departure = game.playlist.at(-1).bay;
+  // Start from the last socket, facing the through street.
+  let heading = Math.PI;
+  if (departure.id === 'motel') heading = departure === BILLBOARDS.motel.bay ? Math.PI / 2 : -Math.PI / 2;
+  game.curb = { x: departure.x, y: departure.y, heading };
+  const carriedHeat = game.playlist.at(-1).type === 'sabotage' ? game.wanted : 0;
+  game.startHeat = Math.max(carriedHeat, call.type === 'escape' ? (game.callIndex === 2 ? 3 : 2) : 0);
+  game.phase = 'active';
+  game.upgradeReceipt = null;
+  resetCall(game);
+  const events = game.wanted ? [{ type: 'heat', caption: `${game.wanted} stars / Tuners inbound` }] : [];
+  showCaption(game, events);
+  return events;
+}
+
+function walk(game, keys) {
+  const dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  const dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+  const length = Math.hypot(dx, dy);
+  if (!length) return;
+  game.walker.heading = Math.atan2(dy, dx);
+  const stride = 78 * STEP / length;
+  moveBody(game.world, game.walker, dx * stride, dy * stride, WALK_RADIUS);
+}
+
+export function byButton(game) {
+  const button = currentCall(game).button;
+  return button && game.walker && distance(game.walker, button) <= BUTTON_RADIUS;
+}
+
+export function driverDoor(player) {
+  return { x: player.x + Math.sin(player.heading) * 10, y: player.y - Math.cos(player.heading) * 10 };
+}
+
+export function byDoor(game) {
+  const { player, walker } = game;
+  const door = driverDoor(player);
+  return walker && distance(walker, door) <= 24 && clearPath(game.world, walker, door);
+}
+
+function interact(game, keys, events) {
+  const car = game.player;
+  if (!game.walker) {
+    if (!keys.interactPressed || !stopped(car)) return false;
+    const exit = sidewalkExit(game.world, car);
+    if (!exit) {
+      game.notice = { text: 'Pull up by a curb', ticks: 105 };
+      return false;
+    }
+    game.walker = { ...exit, speed: 0, heading: car.heading };
+    car.speed = car.vx = car.vy = 0;
+    game.tape = blankTape(transform(car));
+    return false;
+  }
+  if (!game.flipped && byButton(game)) {
+    game.buttonHeld = keys.interact ? game.buttonHeld + 1 : 0;
+    if (game.buttonHeld >= BUTTON_TICKS) {
+      game.flipped = true;
+      addHeat(game, 2);
+      events.push({ type: 'squawk', caption: 'Pelican squawk / Signal traced' });
+    }
+    return false;
+  }
+  game.buttonHeld = 0;
+  if (!keys.interactPressed || !byDoor(game)) return false;
+  game.walker = null;
+  return game.flipped;
+}
+
+function showCaption(game, events) {
+  const cue = events.at(-1);
+  if (cue) game.notice = { text: cue.caption, ticks: 180 };
 }
 
 export function stepGame(game, keys) {
   const events = [];
-  if (game.finished) return events;
+  if (game.phase !== 'active') return events;
   game.ticks++;
+  game.callTicks++;
   if (game.notice && --game.notice.ticks <= 0) game.notice = null;
-  const x = game.player.x;
-  const y = game.player.y;
-  drive(game.world, game.player, keys);
-  game.travel += Math.hypot(game.player.x - x, game.player.y - y);
-  updateReplay(game, keys.replay, events);
-  checkGates(game, events);
-  if (!updateTuners(game, events)) {
-    game.parked = parkTick(currentCall(game), game.player, game.parked);
-    if (game.parked >= 30) payDelivery(game, events);
+  if (game.walker) walk(game, keys);
+  else {
+    const previous = transform(game.player);
+    drive(game.world, game.player, keys, game.upgrade === 'tires' ? 299 : 230);
+    bumpTraffic(game, previous);
   }
-  followCamera(game.camera, game.player, STEP);
+  moveStreetActors(game, STEP, liveActor(game));
+  const returned = interact(game, keys, events);
+  updateReplay(game, keys.replay && !game.walker, events);
+  checkGate(game, events);
+  if (!updateTuners(game, events)) {
+    const call = currentCall(game);
+    const canPark = !game.walker && call.type !== 'sabotage' && (call.type !== 'escape' || game.wanted === 0);
+    game.parked = canPark && stopped(game.player) && inBay(call.bay, game.player) ? game.parked + 1 : 0;
+    if (returned || game.parked >= PARK_TICKS) completeCall(game, events);
+    else if (call.type === 'escape' && game.callTicks >= ESCAPE_TICKS) {
+      retryCall(game, 'timeout', 'Time expired / Escape restarted', events);
+    }
+  }
+  followCamera(game.camera, liveActor(game), STEP);
+  showCaption(game, events);
   return events;
 }
 

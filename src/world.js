@@ -21,6 +21,21 @@ export const BAYS = {
   motel: { id: 'motel', name: 'Motel Booth', street: 'MOTEL MILE', x: 544, y: 544, wide: true },
   works: { id: 'works', name: 'Works Booth', street: 'SALT WORKS', x: 1152, y: 726, wide: false },
 };
+export const SIGNOFFS = {
+  motel: { id: 'motel', name: 'Motel Sign-off', street: 'MOTEL MILE', x: 544, y: 592, wide: true },
+  works: { id: 'works', name: 'Works Sign-off', street: 'SALT WORKS', x: 1208, y: 812, wide: false },
+};
+export const BILLBOARDS = {
+  motel: {
+    x: 544, y: 450,
+    bay: { id: 'motel', name: 'Motel Billboard', street: 'MOTEL MILE', x: 544, y: 497, wide: true },
+  },
+  works: {
+    x: 1254, y: 642,
+    bay: { id: 'works', name: 'Works Billboard', street: 'SALT WORKS', x: 1208, y: 642, wide: false },
+  },
+};
+export const missionBays = [BAYS.pier, ...Object.values(SIGNOFFS), ...Object.values(BILLBOARDS).map(sign => sign.bay)];
 
 const lots = [
   [2, 3, 4, 3, 'bungalow'], [12, 2, 5, 3, 'station'], [26, 2, 6, 3, 'bungalow'],
@@ -61,7 +76,7 @@ export function createWorld(seed) {
   });
   const booths = [
     { x: 1380, y: 219, kind: 'pier' },
-    { x: 544, y: 499, kind: 'motel' },
+    { x: 594, y: 496, kind: 'motel' },
     { x: 1199, y: 726, kind: 'works' },
   ];
   const palms = [
@@ -80,11 +95,14 @@ export function createWorld(seed) {
     roads[id] = { id, x: col * TILE + 16, y: row * TILE + 16, neighbors };
   }
   const roadNodes = roads.filter(Boolean);
-  const world = { seed, grid, tileAt, buildings, booths, palms, roads, roadNodes };
+  const world = { seed, grid, tileAt, buildings, booths, palms, roads, roadNodes, roadFields: new Map() };
   const stationNode = nearestRoad(world, STATION);
   const route = roadField(world, stationNode);
-  if (Object.values(BAYS).some(bay => route[nearestRoad(world, bay).id] < 0)) {
-    throw new Error('A booth bay is disconnected from the station.');
+  if (missionBays.some(bay => collides(world, bay.x, bay.y) || route[nearestRoad(world, bay).id] < 0 ||
+      !clearPath(world, bay, nearestRoad(world, bay))) ||
+      !clearPath(world, BAYS.pier, booths[0]) ||
+      Object.values(BILLBOARDS).some(sign => !clearPath(world, sign.bay, sign) || !sidewalkExit(world, { ...sign.bay, heading: 0 }))) {
+    throw new Error('A mission socket is disconnected.');
   }
   return world;
 }
@@ -106,19 +124,35 @@ export function collides(world, x, y, radius = RADIUS) {
   return false;
 }
 
-export function moveBody(world, body, dx, dy) {
-  const passes = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (RADIUS / 2)));
+export function moveBody(world, body, dx, dy, radius = RADIUS) {
+  const passes = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (radius / 2)));
   let hitX = false;
   let hitY = false;
   for (let i = 0; i < passes; i++) {
     const x = body.x + dx / passes;
     const y = body.y + dy / passes;
-    if (!collides(world, x, body.y)) body.x = x;
+    if (!collides(world, x, body.y, radius)) body.x = x;
     else hitX = true;
-    if (!collides(world, body.x, y)) body.y = y;
+    if (!collides(world, body.x, y, radius)) body.y = y;
     else hitY = true;
   }
   return { hitX, hitY };
+}
+
+export function sidewalkExit(world, car) {
+  const col = Math.floor(car.x / TILE);
+  const row = Math.floor(car.y / TILE);
+  const sides = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const driverSide = (Math.round(car.heading / (Math.PI / 2)) % 4 + 4) % 4;
+  for (let i = 0; i < 4; i++) {
+    const [dx, dy] = sides[(driverSide + i) % 4];
+    const c = col + dx;
+    const r = row + dy;
+    const kind = world.tileAt(c, r);
+    const point = { x: c * TILE + TILE / 2, y: r * TILE + TILE / 2 };
+    if ((kind === PAVEMENT || kind === DECK) && clearPath(world, car, point)) return point;
+  }
+  return null;
 }
 
 export function clearPath(world, from, to) {
@@ -144,6 +178,7 @@ export function nearestRoad(world, point) {
 }
 
 export function roadField(world, goal) {
+  if (world.roadFields.has(goal.id)) return world.roadFields.get(goal.id);
   const hops = new Int16Array(world.grid.length).fill(-1);
   const queue = [goal.id];
   hops[goal.id] = 0;
@@ -155,6 +190,7 @@ export function roadField(world, goal) {
       queue.push(next);
     }
   }
+  world.roadFields.set(goal.id, hops);
   return hops;
 }
 

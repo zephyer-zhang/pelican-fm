@@ -1,6 +1,7 @@
-import { currentCall, replayPath, replayReady } from './sim.js';
+import { BUTTON_TICKS, ESCAPE_TICKS, PARK_TICKS } from './calls.js';
+import { byButton, byDoor, currentCall, liveActor, objective, replayPath, replayReady } from './sim.js';
 import { clamp, distance } from './util.js';
-import { COLS, ROWS, TILE, WIDTH, HEIGHT, VIEW_WIDTH, VIEW_HEIGHT, ROAD, WATER, DECK, BAYS } from './world.js';
+import { COLS, ROWS, TILE, WIDTH, HEIGHT, VIEW_WIDTH, VIEW_HEIGHT, ROAD, WATER, DECK, BAYS, BILLBOARDS } from './world.js';
 
 const INK = '#192535';
 const SHELL = '#EDCDA5';
@@ -233,25 +234,23 @@ function arc(ctx, x, y, radius, progress, color, width = 2) {
   ctx.stroke();
 }
 
-function paintBay(ctx, bay, progress, active) {
+function paintBay(ctx, bay, progress, type = 'delivery') {
   ctx.save();
   ctx.translate(bay.x, bay.y);
   const angle = bay.wide ? 0 : Math.PI / 2;
   ctx.rotate(angle);
-  rect(ctx, -28, -23, 56, 46, active ? '#705B3A9C' : '#293544');
-  ctx.strokeStyle = active ? YELLOW : '#776B5C';
+  rect(ctx, -28, -23, 56, 46, '#705B3A9C');
+  ctx.strokeStyle = YELLOW;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(-27, -22, 54, 44);
   for (let x = -24; x <= 21; x += 7) {
-    const color = active ? '#FFD166B0' : '#776B5C';
+    const color = '#FFD166B0';
     line(ctx, [[x, -16], [x + 4, -21]], color);
     line(ctx, [[x, 21], [x + 4, 16]], color);
   }
   ctx.rotate(-angle);
-  if (active) {
-    cassette(ctx, 0, 0);
-    if (progress) arc(ctx, 0, 0, 31, progress, YELLOW, 3);
-  }
+  objectiveIcon(ctx, 0, 0, type);
+  if (progress) arc(ctx, 0, 0, 31, progress, YELLOW, 3);
   ctx.restore();
 }
 
@@ -268,12 +267,14 @@ function paintGate(ctx, used) {
 function paintCar(ctx, car, type) {
   const echo = type === 'echo';
   const tuner = type === 'tuner';
+  const civilian = type === 'civilian';
+  const body = civilian ? ['#9DBBB1', '#CF967C', '#B9A4C4', '#D8BA7E'][car.color] : SHELL;
   ctx.save();
   ctx.translate(car.x, car.y);
   if (!echo) round(ctx, -14, -7, 34, 19, 5, '#0D17246E');
   ctx.rotate(car.heading);
   const lights = echo ? PINK : tuner ? SHELL : CYAN;
-  if (!echo) {
+  if (!echo && !civilian) {
     const cone = ctx.createLinearGradient(12, 0, 72, 0);
     cone.addColorStop(0, tuner ? '#EDCDA560' : '#8FEDF55A');
     cone.addColorStop(1, '#8FEDF500');
@@ -290,11 +291,11 @@ function paintCar(ctx, car, type) {
     round(ctx, x, -10, 6, 4, 1, echo ? '#AA3C70' : '#0D1521');
     round(ctx, x, 6, 6, 4, 1, echo ? '#AA3C70' : '#0D1521');
   }
-  round(ctx, -16, -8, 32, 16, 4, echo ? PINK : tuner ? '#A7B3B8' : SHELL);
+  round(ctx, -16, -8, 32, 16, 4, echo ? PINK : tuner ? '#A7B3B8' : body);
   round(ctx, -10, -6, 18, 12, 2, echo ? '#8A305B' : '#273849');
   rect(ctx, 4, -5, 3, 10, echo ? '#FFD0E4' : '#76A8AE');
   rect(ctx, -8, -5, 2, 10, echo ? '#D46899' : '#66858E');
-  rect(ctx, -4, -4, 6, 8, echo ? PINK : tuner ? '#C0CCD3' : '#DDAB84');
+  rect(ctx, -4, -4, 6, 8, echo ? PINK : tuner ? '#C0CCD3' : civilian ? body : '#DDAB84');
   if (tuner) {
     line(ctx, [[-3, 0], [0, -3], [3, 0], [0, 3], [-3, 0]], '#172635', 1.3);
     rect(ctx, 9, -7, 3, 14, '#475A6D');
@@ -309,6 +310,49 @@ function paintCar(ctx, car, type) {
   rect(ctx, -15, -6, 2, 3, PINK);
   rect(ctx, -15, 3, 2, 3, PINK);
   ctx.restore();
+}
+
+function paintWalker(ctx, person, player) {
+  ctx.save();
+  ctx.translate(person.x, person.y);
+  circle(ctx, 1, 3, player ? 8 : 6, '#0B14218C');
+  ctx.rotate(person.heading ?? Math.atan2(person.uy * person.direction, person.ux * person.direction));
+  const hop = person.hop ? Math.sin(person.hop / 22 * Math.PI) * 4 : 0;
+  const stride = player ? 2 : Math.sin(person.along / 3.5) * 2;
+  rect(ctx, -5 + stride, -4, 5, 2.5, INK);
+  rect(ctx, -5 - stride, 1.5, 5, 2.5, INK);
+  round(ctx, -4, -5 - hop, 9, 10, 3, player ? CYAN : ['#BC8E95', '#D8B49E', '#8BACA1'][person.id % 3]);
+  circle(ctx, 2, -hop, 3, SHELL);
+  if (player) {
+    arc(ctx, 2, 0, 4.5, 0.8, INK, 1.6);
+    arrow(ctx, 13, 0, 0, CYAN, 3.5);
+  }
+  ctx.restore();
+}
+
+function paintBillboard(ctx, button, flipped, active, progress) {
+  const { x, y } = button;
+  rect(ctx, x - 35, y - 54, 77, 32, '#222932');
+  round(ctx, x - 37, y - 59, 74, 30, 3, flipped ? '#59374F' : '#5F6452');
+  rect(ctx, x - 35, y - 57, 70, 2, flipped ? PINK : YELLOW);
+  label(ctx, flipped ? 'PELICAN FM' : 'GULF GULP', x, y - 50,
+    { align: 'center', size: 10, color: flipped ? '#FFC6DB' : '#FFF0BF', weight: 800 });
+  if (flipped) line(ctx, [[x - 12, y - 38], [x, y - 37], [x + 12, y - 38]], PINK, 2);
+  else round(ctx, x - 12, y - 42, 24, 8, 4, '#2A2732');
+  for (const leg of [-28, 28]) rect(ctx, x + leg, y - 29, 4, 15, '#97867A');
+  round(ctx, x - 7, y - 7, 14, 14, 4, PANEL);
+  circle(ctx, x, y, 4, flipped ? PINK : active ? YELLOW : MUTED);
+  if (active) arc(ctx, x, y, 13, 1, '#FFD16680', 1);
+  if (progress) arc(ctx, x, y, 15, progress, YELLOW, 3);
+}
+
+function objectiveIcon(ctx, x, y, type) {
+  if (type === 'delivery') cassette(ctx, x, y);
+  else if (type === 'escape') diamond(ctx, x, y, 6, YELLOW);
+  else {
+    round(ctx, x - 6, y - 6, 12, 12, 3, YELLOW);
+    circle(ctx, x, y, 2.5, INK);
+  }
 }
 
 function drawTrace(ctx, path) {
@@ -394,29 +438,45 @@ function paintMini(ctx, game, miniGround) {
   label(ctx, 'PELICAN PARISH', x + 4, y - 7, { size: 8 });
   label(ctx, 'N ↑', x + w - 4, y - 7, { color: CYAN, align: 'right' });
   ctx.drawImage(miniGround, x, y, w, h);
+  const actor = liveActor(game);
   if (game.echo) {
     const echo = game.echo;
-    line(ctx, [[sx(game.player.x), sy(game.player.y)], [sx(echo.x), sy(echo.y)]], PINK);
+    line(ctx, [[sx(actor.x), sy(actor.y)], [sx(echo.x), sy(echo.y)]], PINK);
     arrow(ctx, sx(echo.x), sy(echo.y), echo.heading, PINK, 4);
   }
   for (const tuner of game.tuners) diamond(ctx, sx(tuner.x), sy(tuner.y), 3.5, tuner.target === 'echo' ? PINK : WHITE);
-  const bay = currentCall(game).bay;
+  const bay = objective(game);
   rect(ctx, sx(bay.x) - 3, sy(bay.y) - 3, 6, 6, YELLOW);
   rect(ctx, sx(bay.x) - 1, sy(bay.y) - 1, 2, 2, INK);
-  arrow(ctx, sx(game.player.x), sy(game.player.y), game.player.heading, CYAN, 5);
+  if (game.walker) diamond(ctx, sx(game.player.x), sy(game.player.y), 3, CYAN);
+  arrow(ctx, sx(actor.x), sy(actor.y), actor.heading, CYAN, 5);
 }
 
 function paintHud(ctx, game, muted, miniGround) {
   const call = currentCall(game);
-  panel(ctx, 10, 10, 210, 52);
-  cassette(ctx, 23, 24);
-  label(ctx, `DELIVERY ${Math.min(game.callIndex + 1, 3)} / 3`, 36, 23, { color: YELLOW });
-  label(ctx, `${Math.round(distance(call.bay, game.player) / 3.2)} m`, 209, 23, { align: 'right', color: YELLOW });
-  label(ctx, `Deliver to ${call.bay.name}`, 18, 39, { size: 13 });
-  label(ctx, game.parked ? 'Hold still to go on air' : call.intro, 18, 53, { size: 8.5, color: MUTED });
+  const target = objective(game);
+  panel(ctx, 10, 10, 247, 54);
+  objectiveIcon(ctx, 23, 24, call.type);
+  label(ctx, `${call.type.toUpperCase()} ${Math.min(game.callIndex + 1, 3)} / 3`, 36, 23, { color: YELLOW });
+  label(ctx, `${Math.round(distance(target, liveActor(game)) / 3.2)} m`, 246, 23, { align: 'right', color: YELLOW });
+  let task = `Deliver to ${call.bay.name}`;
+  let hint = game.parked ? 'Hold still to go on air' : call.intro;
+  if (call.type === 'escape') {
+    task = game.wanted ? 'Lose the tuners' : `Stop at ${call.bay.name}`;
+    const seconds = Math.max(0, Math.ceil((ESCAPE_TICKS - game.callTicks) / 60));
+    hint = `${seconds}s left / ${game.wanted ? 'Park with a COLD dial' : 'Dial COLD'}`;
+  } else if (call.type === 'sabotage') {
+    task = game.flipped ? 'Return to the coupe' : game.walker ? 'Flip the sponsor button' : 'Park at the billboard';
+    if (game.flipped) hint = byDoor(game) ? 'Press E to get in' : 'Walk to the driver’s door';
+    else if (byButton(game)) hint = 'Hold E for 1 second';
+    else if (!game.walker && distance(game.player, call.bay) < 82) hint = 'Stop and press E to get out';
+  }
+  if (game.walker && call.type !== 'sabotage') hint = byDoor(game) ? 'Press E to get in' : 'On foot / Walk back to the coupe';
+  label(ctx, task, 18, 39, { size: 13 });
+  label(ctx, hint, 18, 54, { size: 9, color: MUTED });
   panel(ctx, 503, 10, 127, 52);
   label(ctx, 'FEES', 512, 23, { color: MUTED });
-  label(ctx, `$${game.cash}`, 622, 23, { align: 'right', size: 15, color: WHITE });
+  label(ctx, `$${game.fees}`, 622, 23, { align: 'right', size: 15, color: WHITE });
   label(ctx, 'WANTED', 512, 43, { size: 8.5 });
   for (let i = 0; i < 3; i++) star(ctx, 552 + i * 13, 43, i < game.wanted);
   arc(ctx, 617, 43, 7, 1, '#536272');
@@ -424,6 +484,7 @@ function paintHud(ctx, game, muted, miniGround) {
   if (game.contact) arc(ctx, 617, 43, 9.8, game.contact / 120, PINK);
   if (game.wanted) label(ctx, game.contact ? 'BUST RISK' : game.cool ? 'COOLING' : 'TUNER IN RANGE', 622, 55,
     { size: 7, align: 'right', color: game.contact ? PINK : MUTED });
+  else label(ctx, 'COLD', 622, 55, { size: 7, align: 'right', color: CYAN });
 
   const ready = !game.echo && replayReady(game.tape);
   const bars = game.echo ? 6 - Math.floor(game.echo.ticks / 60) : Math.floor(game.tape.count / 10);
@@ -438,7 +499,8 @@ function paintHud(ctx, game, muted, miniGround) {
   }
   const diverted = game.tuners.some(tuner => tuner.target === 'echo');
   const reelText = game.echo ? (diverted ? 'ON AIR / TUNER DIVERTED' : 'ON AIR / ECHO PLAYING')
-    : ready ? (game.wanted ? 'PRESS R / SEND A DECOY' : 'READY / SIX SECONDS ON TAPE') : 'RECORDING / DRIVE TO FILL';
+    : game.walker ? 'ON FOOT / DRIVE TO RECORD'
+      : ready ? (game.wanted ? 'PRESS R / SEND A DECOY' : 'READY / SIX SECONDS ON TAPE') : 'RECORDING / DRIVE TO FILL';
   label(ctx, reelText, 217, 337, { size: 8.5, color: game.echo || ready ? PINK : MUTED });
 
   if (game.notice) {
@@ -452,14 +514,15 @@ function paintHud(ctx, game, muted, miniGround) {
 }
 
 function pinObjective(ctx, game) {
-  const bay = currentCall(game).bay;
+  const bay = objective(game);
   const tx = bay.x - game.camera.x;
   const ty = bay.y - game.camera.y;
   if (tx >= 29 && tx <= 610 && ty >= 83 && ty <= 225) {
-    if (distance(game.player, bay) > 26) {
+    if (distance(liveActor(game), bay) > 26) {
       const y = ty - 34;
       round(ctx, tx - 21, y - 7, 42, 15, 3, '#201E22EC');
-      label(ctx, 'BAY ↓', tx, y + 1, { color: YELLOW, align: 'center' });
+      const name = bay === game.player ? 'CAR' : bay === currentCall(game).button ? 'BUTTON' : 'BAY';
+      label(ctx, name + ' ↓', tx, y + 1, { color: YELLOW, align: 'center' });
     }
     return;
   }
@@ -469,7 +532,7 @@ function pinObjective(ctx, game) {
   const x = 320 + dx * amount;
   const y = 155 + dy * amount;
   round(ctx, x - 17, y - 10, 34, 20, 4, PANEL);
-  cassette(ctx, x - 5, y);
+  objectiveIcon(ctx, x - 5, y, currentCall(game).type);
   arrow(ctx, x + 9, y, Math.atan2(dy, dx), YELLOW, 6);
 }
 
@@ -494,7 +557,7 @@ export function makeView(canvas, world) {
       ctx.save();
       ctx.translate(-894, -75);
       ctx.drawImage(terrain, 0, 0);
-      paintBay(ctx, BAYS.pier, 0, true);
+      paintBay(ctx, BAYS.pier, 0);
       drawTrace(ctx, titlePath);
       tether(ctx, echo, coupe);
       tether(ctx, tuner, echo, true);
@@ -510,21 +573,35 @@ export function makeView(canvas, world) {
       ctx.translate(-Math.round(game.camera.x), -Math.round(game.camera.y));
       ctx.drawImage(terrain, 0, 0);
       const call = currentCall(game);
-      for (const bay of Object.values(BAYS)) paintBay(ctx, bay, game.parked / 30, bay === call.bay);
+      paintBay(ctx, call.bay, game.parked / PARK_TICKS, call.type);
+      for (const button of Object.values(BILLBOARDS)) {
+        const active = button === call.button;
+        const flipped = (active && game.flipped) || game.playlist.some(entry => entry.button === button);
+        paintBillboard(ctx, button, flipped, active && !flipped, active && !flipped ? game.buttonHeld / BUTTON_TICKS : 0);
+      }
       if (game.callIndex === 0) paintGate(ctx, game.gates > 0);
       drawTrace(ctx, replayPath(game));
       if (game.echo) tether(ctx, game.echo, game.player);
+      const visible = ({ x, y }) => x >= game.camera.x - 25 && x <= game.camera.x + VIEW_WIDTH + 25 &&
+        y >= game.camera.y - 25 && y <= game.camera.y + VIEW_HEIGHT + 25;
+      for (const car of game.traffic) if (visible(car)) paintCar(ctx, car, 'civilian');
+      for (const walker of game.walkers) if (visible(walker)) paintWalker(ctx, walker, false);
       for (const tuner of game.tuners) {
         if (tuner.target === 'echo' && game.echo) tether(ctx, tuner, game.echo, true);
+        if (!visible(tuner)) continue;
         paintCar(ctx, tuner, 'tuner');
         diamond(ctx, tuner.x, tuner.y - 17, 4, tuner.target === 'echo' ? PINK : WHITE);
       }
       if (game.echo) paintCar(ctx, game.echo, 'echo');
       paintCar(ctx, game.player, 'live');
-      if (game.contact) arc(ctx, game.player.x, game.player.y, 18, game.contact / 120, PINK);
+      if (game.walker) paintWalker(ctx, game.walker, true);
+      const actor = liveActor(game);
+      if (game.contact) arc(ctx, actor.x, actor.y, 18, game.contact / 120, PINK);
       ctx.restore();
-      pinObjective(ctx, game);
-      paintHud(ctx, game, muted, miniGround);
+      if (game.phase !== 'results') {
+        pinObjective(ctx, game);
+        paintHud(ctx, game, muted, miniGround);
+      }
     },
   };
 }

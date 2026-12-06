@@ -5,6 +5,7 @@ export function makeSound() {
   let motorGain;
   let muted = false;
   let enabled = false;
+  let voices = 0;
 
   function unlock() {
     if (!context) {
@@ -33,6 +34,8 @@ export function makeSound() {
   }
 
   function tone(hz, offset, duration, type = 'triangle', volume = 0.2) {
+    if (voices >= 7) return;
+    voices++;
     const start = context.currentTime + offset;
     const oscillator = context.createOscillator();
     const gain = context.createGain();
@@ -44,6 +47,7 @@ export function makeSound() {
     oscillator.connect(gain).connect(master);
     oscillator.start(start);
     oscillator.stop(start + duration + 0.02);
+    oscillator.onended = () => { voices--; };
   }
 
   return {
@@ -65,7 +69,7 @@ export function makeSound() {
     },
     cue(event) {
       if (!context || !enabled) return;
-      if (event.type === 'delivery') {
+      if (event.type === 'ident') {
         tone(event.notes[0], 0, 0.19);
         tone(event.notes[1], 0.15, 0.36);
       } else if (event.type === 'heat') {
@@ -75,7 +79,12 @@ export function makeSound() {
         tone(680, 0, 0.13, 'triangle', 0.12);
         tone(455, 0.075, 0.17, 'triangle', 0.15);
         tone(260, 0.16, 0.28, 'sine', 0.17);
-      } else if (event.type === 'bust') {
+      } else if (event.type === 'squawk') {
+        tone(310, 0, 0.14, 'sawtooth', 0.15);
+        tone(196, 0.09, 0.31, 'square', 0.085);
+      } else if (event.type === 'cool') {
+        tone(330, 0, 0.15, 'sine', 0.12);
+      } else if (event.type === 'bust' || event.type === 'timeout') {
         tone(124, 0, 0.34, 'sawtooth', 0.08);
       }
     },
