@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101b28">
+  <meta name="description" content="Drive the last pirate-radio shift in Pelican Parish. Replay six seconds of your drive to divert the signal police.">
+  <title>Last Call on Pelican FM</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    window.__errors = [];
+    window.addEventListener('error', event => window.__errors.push(event.message || event.target.src || 'Load error'), true);
+    window.addEventListener('unhandledrejection', event => window.__errors.push(String(event.reason)));
+  </script>
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <main id="cabinet" aria-label="Last Call on Pelican FM">
+    <canvas id="game" width="1280" height="720" aria-label="Overhead view of Pelican Parish"></canvas>
+    <section id="title" class="overlay title" aria-labelledby="game-title">
+      <div class="frequency"><span class="led"></span> 87.9 FM <span class="separator"></span> PELICAN PARISH</div>
+      <div class="title-copy">
+        <h1 id="game-title">LAST CALL<span>ON PELICAN FM</span></h1>
+        <p>Deliver the tapes.<br>Send the tuners after your echo.</p>
+        <div class="actions">
+          <button id="start" class="primary">Go on air <kbd>Enter</kbd></button>
+          <button id="title-controls" class="secondary">Controls</button>
+        </div>
+      </div>
+      <div class="title-legend"><kbd>WASD</kbd> Drive <kbd>Space</kbd> Brake <kbd>R</kbd> Replay</div>
+    </section>
+    <section id="controls" class="overlay modal" aria-labelledby="controls-title" hidden>
+      <div class="card">
+        <h2 id="controls-title">Controls</h2>
+        <dl class="controls-list">
+          <div><dt><kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Accelerate / brake / reverse</dd></div>
+          <div><dt><kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></dt><dd>Steer</dd></div>
+          <div><dt><kbd>Space</kbd></dt><dd>Handbrake</dd></div>
+          <div><dt><kbd>R</kbd></dt><dd>Replay a full take to divert nearby tuners</dd></div>
+          <div><dt><kbd>Esc</kbd> <kbd>M</kbd></dt><dd>Pause / mute</dd></div>
+        </dl>
+        <p>Stop inside the striped bay for half a second to deliver a tape.</p>
+        <button id="back" class="primary">Back <kbd>Esc</kbd></button>
+      </div>
+    </section>
+    <section id="pause" class="overlay modal" aria-labelledby="pause-title" hidden>
+      <div class="card">
+        <h2 id="pause-title">Off the air</h2>
+        <p>Shift paused</p>
+        <div class="actions">
+          <button id="resume" class="primary">Resume <kbd>Esc</kbd></button>
+          <button id="pause-controls" class="secondary">Controls</button>
+        </div>
+        <button id="mute" class="secondary mute" aria-pressed="false">Mute <kbd>M</kbd></button>
+      </div>
+    </section>
+    <section id="results" class="overlay modal" aria-labelledby="results-title" hidden>
+      <div class="card result-card">
+        <div class="frequency"><span class="led"></span> 87.9 FM <span class="separator"></span> SHIFT COMPLETE</div>
+        <h2 id="results-title">Sign-off</h2>
+        <dl class="receipt">
+          <div><dt>Fees</dt><dd id="fees"></dd></div>
+          <div><dt>Time</dt><dd id="time"></dd></div>
+          <div><dt>Recoveries</dt><dd id="recoveries"></dd></div>
+          <div><dt>Grade</dt><dd id="grade"></dd></div>
+        </dl>
+        <ol id="playlist" aria-label="Broadcast playlist"></ol>
+        <button id="restart" class="primary">New shift <kbd>Enter</kbd></button>
+      </div>
+    </section>
+    <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+  </main>
+</body>
+</html>
