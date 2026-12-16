@@ -1,8 +1,9 @@
-import { chooseLineup } from './calls.js';
+import { chooseLineup, shiftGrade } from './calls.js';
 import { acceptCall, byButton, chooseUpgrade, currentCall, newGame, replayReady, STEP, stepGame } from './sim.js';
 import { makeSound } from './sound.js';
 import { makeUi } from './ui.js';
 import { makeView } from './view.js';
+import { makeVoice, clipForCall, clipForEvent, resultClip } from './voice.js';
 import { createWorld, followCamera } from './world.js';
 
 const params = new URLSearchParams(location.search);
@@ -13,6 +14,7 @@ const autodrive = debug && params.get('autodrive') === '1';
 const manual = debug && params.get('manual') === '1';
 const world = createWorld(seed);
 const sound = makeSound();
+const voice = makeVoice();
 const view = makeView(document.getElementById('game'), world);
 const held = new Set();
 const drivingKeys = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
@@ -24,6 +26,8 @@ let replayPressed = false;
 let interactPressed = false;
 let muted = false;
 let audioUnlocked = false;
+let opened = false;
+let outroTimer;
 let last = null;
 let lag = 0;
 let demoReplay = false;
@@ -33,6 +37,7 @@ let needsRedraw = true;
 const ui = makeUi({ start, quit, resume, mute, back, controls, accept, purchase });
 
 function switchTo(next, focusId) {
+  if (mode === 'results') clearTimeout(outroTimer);
   mode = next;
   held.clear();
   replayPressed = false;
@@ -46,10 +51,15 @@ function switchTo(next, focusId) {
 function unlockAudio() {
   audioUnlocked = true;
   sound.unlock();
+  voice.unlock();
 }
 
 function start() {
   unlockAudio();
+  if (!opened) {
+    opened = true;
+    voice.say('ident_open');
+  }
   beginShift();
 }
 
@@ -64,9 +74,11 @@ function beginShift(preview = false) {
   demoReplay = false;
   switchTo('play');
   ui.announce(currentCall(game).intro);
+  voice.say(clipForCall(currentCall(game), 'intro'), { after: 'ident_open' });
 }
 
 function quit() {
+  voice.stop();
   sound.engine(null);
   sound.setEnabled(false);
   game = null;
@@ -78,6 +90,7 @@ function accept() {
   playCues(acceptCall(game));
   switchTo('play');
   ui.announce(currentCall(game).intro);
+  voice.say(clipForCall(currentCall(game), 'intro'), { after: 'cue_heat' });
 }
 
 function purchase(key) {
@@ -88,18 +101,21 @@ function purchase(key) {
 
 function pause() {
   sound.setEnabled(false);
+  voice.setEnabled(false);
   switchTo('pause');
 }
 
 function resume() {
   if (!audioUnlocked) unlockAudio();
   sound.setEnabled(true);
+  voice.setEnabled(true);
   switchTo('play');
 }
 
 function mute() {
   muted = !muted;
   sound.setMuted(muted);
+  voice.setMuted(muted);
   ui.setMuted(muted);
   needsRedraw = true;
 }
@@ -168,7 +184,10 @@ function lostFocus() {
 
 window.addEventListener('blur', lostFocus);
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) lostFocus();
+  if (document.hidden) {
+    lostFocus();
+    if (mode !== 'pause') voice.stop();
+  }
 });
 
 function getInputs() {
@@ -199,6 +218,10 @@ function playCues(events) {
   for (const event of events) {
     sound.cue(event);
     ui.announce(event.caption);
+    const clip = event.type === 'ident'
+      ? clipForCall(game.playlist.at(-1), 'signoff')
+      : clipForEvent(event);
+    if (clip) voice.say(clip);
   }
 }
 
@@ -206,6 +229,10 @@ function showIntermission() {
   sound.engine(null);
   ui[game.phase](game);
   switchTo(game.phase);
+  if (game.phase === 'results') {
+    voice.say(resultClip(shiftGrade(game.recoveries)));
+    outroTimer = setTimeout(() => voice.say('outro'), 2800);
+  }
 }
 
 function update(inputs = getInputs()) {

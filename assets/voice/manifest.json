@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "clips": {
+    "ident_open": {
+      "file": "ident_open.mp3",
+      "speaker": "DJ",
+      "text": "You're listening to Pelican FM, eighty-seven point nine. Last call of the night."
+    },
+    "intro_delivery": {
+      "file": "intro_delivery.mp3",
+      "speaker": "Dot",
+      "text": "Pier booth. Before the weather report."
+    },
+    "signoff_delivery": {
+      "file": "signoff_delivery.mp3",
+      "speaker": "Dot",
+      "text": "If it rains indoors, turn the tape over."
+    },
+    "intro_escape_motel": {
+      "file": "intro_escape_motel.mp3",
+      "speaker": "Val",
+      "text": "Lose the tuners. I have a dedication."
+    },
+    "signoff_escape_motel": {
+      "file": "signoff_escape_motel.mp3",
+      "speaker": "Val",
+      "text": "For the night clerk who kept the light on."
+    },
+    "intro_escape_works": {
+      "file": "intro_escape_works.mp3",
+      "speaker": "June",
+      "text": "Get us there with a cold dial."
+    },
+    "signoff_escape_works": {
+      "file": "signoff_escape_works.mp3",
+      "speaker": "June",
+      "text": "For the crew that kept the floodlights on."
+    },
+    "intro_sabotage_motel": {
+      "file": "intro_sabotage_motel.mp3",
+      "speaker": "Val",
+      "text": "The sign bought our weather slot."
+    },
+    "signoff_sabotage_motel": {
+      "file": "signoff_sabotage_motel.mp3",
+      "speaker": "Val",
+      "text": "The forecast is commercial-free."
+    },
+    "intro_sabotage_works": {
+      "file": "intro_sabotage_works.mp3",
+      "speaker": "June",
+      "text": "My forklift wants that minute back."
+    },
+    "signoff_sabotage_works": {
+      "file": "signoff_sabotage_works.mp3",
+      "speaker": "June",
+      "text": "One minute back for the night crew."
+    },
+    "cue_gate": {
+      "file": "cue_gate.mp3",
+      "speaker": "DJ",
+      "text": "Ratings gate: tuner on your signal."
+    },
+    "cue_heat": {
+      "file": "cue_heat.mp3",
+      "speaker": "Tuner",
+      "text": "Tuners inbound."
+    },
+    "cue_replay": {
+      "file": "cue_replay.mp3",
+      "speaker": "DJ",
+      "text": "Tape sweep. Echo on air."
+    },
+    "cue_replay_tuner": {
+      "file": "cue_replay_tuner.mp3",
+      "speaker": "DJ",
+      "text": "Tape sweep. Tuner diverted!"
+    },
+    "cue_cool": {
+      "file": "cue_cool.mp3",
+      "speaker": "DJ",
+      "text": "Dial's going cold."
+    },
+    "cue_cold": {
+      "file": "cue_cold.mp3",
+      "speaker": "DJ",
+      "text": "Tuner lost. Dial cold."
+    },
+    "cue_squawk": {
+      "file": "cue_squawk.mp3",
+      "speaker": "Pelican",
+      "text": "Squawk! Signal traced."
+    },
+    "cue_bust": {
+      "file": "cue_bust.mp3",
+      "speaker": "Tuner",
+      "text": "Busted. Back on air from the call start."
+    },
+    "cue_timeout": {
+      "file": "cue_timeout.mp3",
+      "speaker": "Tuner",
+      "text": "Time expired. Escape restarted."
+    },
+    "results_gold": {
+      "file": "results_gold.mp3",
+      "speaker": "DJ",
+      "text": "Gold shift. Clean tape, cold dial. Sign off."
+    },
+    "results_silver": {
+      "file": "results_silver.mp3",
+      "speaker": "DJ",
+      "text": "Silver shift. One recovery. Sign off."
+    },
+    "results_bronze": {
+      "file": "results_bronze.mp3",
+      "speaker": "DJ",
+      "text": "Bronze shift. You got on air. Sign off."
+    },
+    "outro": {
+      "file": "outro.mp3",
+      "speaker": "DJ",
+      "text": "That's all for tonight. This was Last Call on Pelican FM."
+    }
+  }
+}

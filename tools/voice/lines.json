@@ -1,0 +1,98 @@
+{
+  "ident_open": {
+    "speaker": "DJ",
+    "text": "You're listening to Pelican FM, eighty-seven point nine. Last call of the night."
+  },
+  "intro_delivery": {
+    "speaker": "Dot",
+    "text": "Pier booth. Before the weather report."
+  },
+  "signoff_delivery": {
+    "speaker": "Dot",
+    "text": "If it rains indoors, turn the tape over."
+  },
+  "intro_escape_motel": {
+    "speaker": "Val",
+    "text": "Lose the tuners. I have a dedication."
+  },
+  "signoff_escape_motel": {
+    "speaker": "Val",
+    "text": "For the night clerk who kept the light on."
+  },
+  "intro_escape_works": {
+    "speaker": "June",
+    "text": "Get us there with a cold dial."
+  },
+  "signoff_escape_works": {
+    "speaker": "June",
+    "text": "For the crew that kept the floodlights on."
+  },
+  "intro_sabotage_motel": {
+    "speaker": "Val",
+    "text": "The sign bought our weather slot."
+  },
+  "signoff_sabotage_motel": {
+    "speaker": "Val",
+    "text": "The forecast is commercial-free."
+  },
+  "intro_sabotage_works": {
+    "speaker": "June",
+    "text": "My forklift wants that minute back."
+  },
+  "signoff_sabotage_works": {
+    "speaker": "June",
+    "text": "One minute back for the night crew."
+  },
+  "cue_gate": {
+    "speaker": "DJ",
+    "text": "Ratings gate: tuner on your signal."
+  },
+  "cue_heat": {
+    "speaker": "Tuner",
+    "text": "Tuners inbound."
+  },
+  "cue_replay": {
+    "speaker": "DJ",
+    "text": "Tape sweep. Echo on air."
+  },
+  "cue_replay_tuner": {
+    "speaker": "DJ",
+    "text": "Tape sweep. Tuner diverted!"
+  },
+  "cue_cool": {
+    "speaker": "DJ",
+    "text": "Dial's going cold."
+  },
+  "cue_cold": {
+    "speaker": "DJ",
+    "text": "Tuner lost. Dial cold."
+  },
+  "cue_squawk": {
+    "speaker": "Pelican",
+    "text": "Squawk! Signal traced."
+  },
+  "cue_bust": {
+    "speaker": "Tuner",
+    "text": "Busted. Back on air from the call start."
+  },
+  "cue_timeout": {
+    "speaker": "Tuner",
+    "text": "Time expired. Escape restarted."
+  },
+  "results_gold": {
+    "speaker": "DJ",
+    "text": "Gold shift. Clean tape, cold dial. Sign off."
+  },
+  "results_silver": {
+    "speaker": "DJ",
+    "text": "Silver shift. One recovery. Sign off."
+  },
+  "results_bronze": {
+    "speaker": "DJ",
+    "text": "Bronze shift. You got on air. Sign off."
+  },
+  "outro": {
+    "speaker": "DJ",
+    "text": "That's all for tonight. This was Last Call on Pelican FM."
+  }
+}

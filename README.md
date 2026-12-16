@@ -55,7 +55,11 @@ This game was produced by AI coding agents under human direction:
 - **Kimi K3.1 Pro** — visual polish pass (city rendering, vehicles, effects, HUD).
 - **DeepSeek Harness agent** — orchestration, verification, demo capture and submission packaging.
 
-The shipped build makes **no model calls**: the "broadcast director" that picks each night's calls and city layout is a seeded JavaScript rules engine over an authored call pool. Audio is synthesized at runtime; artwork is drawn procedurally. See [docs/DESIGN.md](docs/DESIGN.md), [docs/P2-QA.md](docs/P2-QA.md) and [docs/P2-POLISH.md](docs/P2-POLISH.md).
+The shipped build makes **no model calls**. A seeded JavaScript rules engine picks each night's calls and city layout. Web Audio synthesizes the engine and radio cues at runtime. Artwork is drawn procedurally. See [docs/DESIGN.md](docs/DESIGN.md), [docs/P2-QA.md](docs/P2-QA.md) and [docs/P2-POLISH.md](docs/P2-POLISH.md).
+
+### Voice (ElevenLabs)
+
+The [voice script](docs/VOICE-PLAN.md) has 24 lines. We plan to generate the MP3s once the ElevenLabs Creator code arrives. The game plays local clips from `assets/voice/` when available. Missing files leave the voice channel silent, with captions and synthesized cues intact.
 
 ## Inside the build
 
@@ -69,6 +73,7 @@ The shipped build makes **no model calls**: the "broadcast director" that picks 
 | `src/view.js` | Procedural artwork, camera rendering and HUD |
 | `src/ui.js` | Menus, focus, announcements and results |
 | `src/sound.js` | Synthesized engine and radio cues |
+| `src/voice.js` | Caller and station clip selection and optional playback |
 | `src/util.js` | Seeded randomness and math |
 
 The simulation runs at a fixed 60 Hz with a 640 × 360 logical view; terrain and the minimap base are painted once per load. Tests: `node tests/p2.mjs` (logic and adversarial checks) and `node tests/p1.mjs --matrix` (full-shift determinism). Browser checks live in `tests/p2-browser.mjs`.
