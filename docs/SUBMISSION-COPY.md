@@ -14,7 +14,7 @@ Your getaway car is a radio station. Record the last six seconds of your drive, 
 
 The weather tape is late, a billboard has bought a minute of silence, and the signal police are closing in on the pier. You are the overnight driver for Pelican FM, a pirate radio station running a last shift in Pelican Parish: a flat, humid Gulf Coast town of motels, salt works and pink neon.
 
-Your dashboard recorder holds six seconds of memory. Hit REPLAY on a corner and a pink copy of your coupe follows the exact line you just drove, while the patrol's tuning beam locks onto the recording and not onto you. Use that gap to take the next street, finish the call and collect the fee. A shift is three calls: deliver the weather tape to the pier booth, step out to take a sponsor's billboard off the air, and bring a lucky listener home with a cold wanted dial. Spend your first fee on sticky tires or a longer aerial, then sign off with a playlist, a grade and a seed you can replay for a cleaner run.
+Your dashboard recorder holds six seconds of memory. Hit REPLAY on a corner and a pink copy of your coupe follows the exact line you just drove, while the patrol's tuning beam locks onto the recording and not onto you. Use that gap to take the next street, finish the call and collect the fee. A shift is three calls: deliver the weather tape to the pier booth, step out to take a sponsor's billboard off the air, and bring a lucky listener home with a cold wanted dial. Spend your first fee on sticky tires or a longer aerial, then sign off with a playlist, a grade and a seed you can replay for a cleaner run. Twenty-four ElevenLabs-voiced clips turn the captions into a real broadcast — the Night DJ, three callers, the signal police and one very loud pelican.
 
 Everything is drawn procedurally in Canvas 2D with synthesised Web Audio; after the page loads, a shift runs with the network disconnected. The game was built by AI coding agents under human direction: OpenAI Codex (GPT-6.2) for design, implementation and adversarial QA, Codex image generation for key art, and Kimi K3.1 Pro for the visual polish pass. The shipped build makes no model calls — the "broadcast director" that picks each night's calls is a seeded rules engine over an authored pool.
 
@@ -23,7 +23,8 @@ Everything is drawn procedurally in Canvas 2D with synthesised Web Audio; after 
 - Vanilla JavaScript ES modules + HTML Canvas 2D + Web Audio API — no frameworks, no build step, no dependencies.
 - Deterministic 60 Hz fixed-step simulation, seeded RNG streams (map / traffic / calls), replayable by seed.
 - GitHub Pages static hosting; fully playable offline after load.
-- Built with: OpenAI Codex (GPT-6.2 Sol/Astra), Codex image generation (GPT-Image), Kimi K3.1 Pro (visual polish), human direction and QA.
+- Built with: OpenAI Codex (GPT-6.2 Sol/Astra), Codex image generation (GPT-Image), Kimi K3.1 Pro (visual polish), ElevenLabs Creator (voice clips), human direction and QA.
+- ElevenLabs: 24 pre-generated voice clips (stock voices, `eleven_multilingual_v2`, 855 characters, 58.5 s) shipped in `assets/voice/`; they play offline with no runtime model calls.
 - AI usage: design, code, adversarial QA and asset generation happened during production; runtime contains no AI model calls.
 
 ## Links

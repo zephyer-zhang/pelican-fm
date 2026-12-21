@@ -1,7 +1,6 @@
 # VOICE-PLAN — "The station talks back" (ElevenLabs upgrade)
 
-Status: **Phase A done — voice infrastructure and offline tests**. Audio generation waits for the ElevenLabs Creator code
-(application sent 2026-12-16 20:51 CST). The shipped game must stay playable with or without voice.
+Status: **Phase A + B done — voice infrastructure, offline tests, and 24 clips generated 2026-12-21** with the ElevenLabs Creator plan (Creator code won at the Ultimate AI Game Hackathon). All clips ship in `assets/voice/`. The game stays playable with or without voice.
 
 ## Why
 
@@ -30,6 +29,19 @@ Voice is additive: captions stay, existing synthesised engine/radio cues stay, m
 
 Voice cloning is *not* used (no real-person consent to rely on); all voices come from the
 ElevenLabs voice library / stock voices.
+
+### Final casting (2026-12-21)
+
+| Voice | ElevenLabs stock voice | Voice ID |
+|---|---|---|
+| Dot | Jessica — Playful, Bright, Warm | `cgSgspJ2msm6clMCkdW9` |
+| Val | Lily — Velvety Actress | `pFZP5JQG7iQjIQuC4Bku` |
+| June | Sarah — Mature, Reassuring, Confident | `EXAVITQu4vr4xnSDxMaL` |
+| The Night DJ | George — Warm, Captivating Storyteller | `JBFqnCBsd6RMkjVDRZzb` |
+| Tuner | Daniel — Steady Broadcaster | `onwK4e9ZLuTAKqWW03F9` |
+| Pelican | Adam — Dominant, Firm | `pNInz6obpgDQGcFmaJgB` |
+
+24 clips / 855 characters / 58.5 s / 960,654 bytes (`mp3_44100_128`, `eleven_multilingual_v2`). Voice map: `tools/voice/voices.json`.
 
 ## Lines (24 clips)
 
@@ -103,7 +115,7 @@ The script totals 855 characters. Target total payload ≤ 2.5 MB
 
 ## Implementation notes
 
-Phase A ships `assets/voice/manifest.json` without MP3s. The single-speaker script assigns the full squawk line to Pelican. The existing synthesized squawk still plays. Run the tests from the repo root with Node 22 or newer.
+Phase A shipped `assets/voice/manifest.json` without MP3s; Phase B (2026-12-21) added all 24 MP3s. The single-speaker script assigns the full squawk line to Pelican. The existing synthesized squawk still plays. Run the tests from the repo root with Node 22 or newer.
 
 ```sh
 node tests/voice.mjs

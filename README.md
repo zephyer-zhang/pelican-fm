@@ -54,12 +54,13 @@ This game was produced by AI coding agents under human direction:
 - **Codex image generation** — key art masters for the cover.
 - **Kimi K3.1 Pro** — visual polish pass (city rendering, vehicles, effects, HUD).
 - **DeepSeek Harness agent** — orchestration, verification, demo capture and submission packaging.
+- **ElevenLabs** — 24 pre-generated voice clips for the broadcast layer (stock voices, `eleven_multilingual_v2`).
 
 The shipped build makes **no model calls**. A seeded JavaScript rules engine picks each night's calls and city layout. Web Audio synthesizes the engine and radio cues at runtime. Artwork is drawn procedurally. See [docs/DESIGN.md](docs/DESIGN.md), [docs/P2-QA.md](docs/P2-QA.md) and [docs/P2-POLISH.md](docs/P2-POLISH.md).
 
 ### Voice (ElevenLabs)
 
-The [voice script](docs/VOICE-PLAN.md) has 24 lines. We plan to generate the MP3s once the ElevenLabs Creator code arrives. The game plays local clips from `assets/voice/` when available. Missing files leave the voice channel silent, with captions and synthesized cues intact.
+The broadcast layer is voiced with **ElevenLabs**: 24 pre-generated MP3 clips (855 characters, 58.5 s) from the stock voice library are shipped in `assets/voice/` with a manifest. Six voices: the Night DJ (George), Dot (Jessica), Val (Lily), June (Sarah), the Tuner (Daniel) and Pelican (Adam); model `eleven_multilingual_v2`. Clips were generated with `tools/voice/generate.mjs` from the ElevenLabs Creator code won at the Ultimate AI Game Hackathon (voice map: `tools/voice/voices.json`; the API key is never committed). The game plays local clips when available; missing files leave the voice channel silent, with captions and synthesized cues intact. No runtime model calls.
 
 ## Inside the build
 
@@ -80,6 +81,6 @@ The simulation runs at a fixed 60 Hz with a 640 × 360 logical view; terrain and
 
 ## Credits and license
 
-Code, art code and audio are original work by the Westwind Labs team, produced with the AI tools listed above. Cover art is generated key art. Released under the [MIT License](LICENSE).
+Code and art code are original work by the Westwind Labs team, produced with the AI tools listed above; synthesised audio is generated at runtime, and the voice clips are ElevenLabs stock-voice generations. Cover art is generated key art. Released under the [MIT License](LICENSE).
 
 [P2 QA report](docs/P2-QA.md) · [Polishing notes](docs/P2-POLISH.md) · [Demo video script](docs/DEMO-SCRIPT.md) · [Submission copy](docs/SUBMISSION-COPY.md)
