@@ -60,6 +60,8 @@ The shipped build makes **no model calls**. A seeded JavaScript rules engine pic
 
 ### Voice (ElevenLabs)
 
+**Voice demo video (0:42):** https://youtu.be/9jlsd-pkIWM
+
 The broadcast layer is voiced with **ElevenLabs**: 24 pre-generated MP3 clips (839 characters, 52.2 s) from the stock voice library are shipped in `assets/voice/` with a manifest. Six voices: the Night DJ (Brian), Dot (Jessica), Val (Lily), June (Sarah), the Tuner (Daniel) and Pelican (Harry); model `eleven_multilingual_v2`. Clips were generated with `tools/voice/generate.mjs` from the ElevenLabs Creator code won at the Ultimate AI Game Hackathon (voice map: `tools/voice/voices.json`; the API key is never committed). The game plays local clips when available; missing files leave the voice channel silent, with captions and synthesized cues intact. No runtime model calls.
 
 ## Inside the build

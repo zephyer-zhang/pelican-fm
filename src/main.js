@@ -311,6 +311,7 @@ if (debug) {
     playlist: game.playlist.map(({ type, fee, ticks, bay }) => ({ type, fee, ticks, district: bay.id })),
   }) : { mode, seed, muted };
   if (manual) window.__step = keys => mode === 'play' ? update(keys) : [];
+  window.__voice = voice; // debug/demo hook (harmless; only when ?debug=1)
 }
 
 frame(performance.now());
