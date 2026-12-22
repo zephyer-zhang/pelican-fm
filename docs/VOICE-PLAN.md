@@ -1,4 +1,4 @@
-# VOICE-PLAN — "The station talks back" (ElevenLabs upgrade)
+﻿# VOICE-PLAN — "The station talks back" (ElevenLabs upgrade)
 
 Status: **Phase A + B done — voice infrastructure, offline tests, and 24 clips generated 2026-12-21** with the ElevenLabs Creator plan (Creator code won at the Ultimate AI Game Hackathon). All clips ship in `assets/voice/`. The game stays playable with or without voice.
 
@@ -30,18 +30,18 @@ Voice is additive: captions stay, existing synthesised engine/radio cues stay, m
 Voice cloning is *not* used (no real-person consent to rely on); all voices come from the
 ElevenLabs voice library / stock voices.
 
-### Final casting (2026-12-21)
+### Final casting (2026-12-22 — after ChatGPT/Gemini review and 西风 listening)
 
 | Voice | ElevenLabs stock voice | Voice ID |
 |---|---|---|
 | Dot | Jessica — Playful, Bright, Warm | `cgSgspJ2msm6clMCkdW9` |
 | Val | Lily — Velvety Actress | `pFZP5JQG7iQjIQuC4Bku` |
 | June | Sarah — Mature, Reassuring, Confident | `EXAVITQu4vr4xnSDxMaL` |
-| The Night DJ | George — Warm, Captivating Storyteller | `JBFqnCBsd6RMkjVDRZzb` |
+| The Night DJ | Brian — Deep, Resonant and Comforting | `nPczCjzI2devNBz1zQrb` |
 | Tuner | Daniel — Steady Broadcaster | `onwK4e9ZLuTAKqWW03F9` |
-| Pelican | Adam — Dominant, Firm | `pNInz6obpgDQGcFmaJgB` |
+| Pelican | Harry — Fierce Warrior | `SOYHLrjzK2X1ezoPC6cr` |
 
-24 clips / 855 characters / 58.5 s / 960,654 bytes (`mp3_44100_128`, `eleven_multilingual_v2`). Voice map: `tools/voice/voices.json`.
+24 clips / 839 characters (`mp3_44100_128`, `eleven_multilingual_v2`). Voice map: `tools/voice/voices.json`. 2026-12-22: after a three-way voice review (ChatGPT + Gemini + DSH, logged in `D:\智库\04-方法论\AI协作台.md`), 西风 picked DJ→Brian and Pelican→Harry; Val/Dot/June/Tuner unchanged; adopted Gemini's two line rewrites (`cue_squawk`, `cue_bust`); no voice cloning; no SFX layer.
 
 ## Lines (24 clips)
 
@@ -67,8 +67,8 @@ dropped from the spoken take (the `announce` caption keeps it).
 | `cue_replay_tuner` | DJ | "Tape sweep. Tuner diverted!" | `replay` cue with `echo.tuner` |
 | `cue_cool` | DJ | "Dial's going cold." | `cool` cue while wanted > 0 |
 | `cue_cold` | DJ | "Tuner lost. Dial cold." | `cool` cue when the last star clears |
-| `cue_squawk` | Pelican | "Squawk! Signal traced." | `squawk` cue |
-| `cue_bust` | Tuner | "Busted. Back on air from the call start." | `bust` retry |
+| `cue_squawk` | Pelican | "Scram! Signal's hot!" | `squawk` cue |
+| `cue_bust` | Tuner | "Dead air. Back to the top." | `bust` retry |
 | `cue_timeout` | Tuner | "Time expired. Escape restarted." | `timeout` retry |
 | `results_gold` | DJ | "Gold shift. Clean tape, cold dial. Sign off." | results, grade Gold |
 | `results_silver` | DJ | "Silver shift. One recovery. Sign off." | results, grade Silver |
@@ -110,7 +110,7 @@ sound-effects endpoint is available on the plan; if not, the existing Web Audio 
 3. saves `assets/voice/<id>.mp3`, checks size, spools a `manifest.json` with the same ids/text;
 4. `--only id1,id2` to regenerate a subset; `--dry` to print the script; a `--list-voices` helper to pick voice ids.
 
-The script totals 855 characters. Target total payload ≤ 2.5 MB
+The script totals 839 characters. Target total payload ≤ 2.5 MB
 (mono 64–128 kbps; all clips are short). No voice cloning.
 
 ## Implementation notes

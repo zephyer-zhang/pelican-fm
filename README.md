@@ -1,4 +1,4 @@
-# Last Call on Pelican FM
+﻿# Last Call on Pelican FM
 
 **A top-down pirate-radio getaway.** Your coupe's dashboard recorder holds six seconds of road. Hit REPLAY and a pink echo retraces your line — while the signal police tune into the recording, take the next turn.
 
@@ -60,7 +60,7 @@ The shipped build makes **no model calls**. A seeded JavaScript rules engine pic
 
 ### Voice (ElevenLabs)
 
-The broadcast layer is voiced with **ElevenLabs**: 24 pre-generated MP3 clips (855 characters, 58.5 s) from the stock voice library are shipped in `assets/voice/` with a manifest. Six voices: the Night DJ (George), Dot (Jessica), Val (Lily), June (Sarah), the Tuner (Daniel) and Pelican (Adam); model `eleven_multilingual_v2`. Clips were generated with `tools/voice/generate.mjs` from the ElevenLabs Creator code won at the Ultimate AI Game Hackathon (voice map: `tools/voice/voices.json`; the API key is never committed). The game plays local clips when available; missing files leave the voice channel silent, with captions and synthesized cues intact. No runtime model calls.
+The broadcast layer is voiced with **ElevenLabs**: 24 pre-generated MP3 clips (839 characters, 52.2 s) from the stock voice library are shipped in `assets/voice/` with a manifest. Six voices: the Night DJ (Brian), Dot (Jessica), Val (Lily), June (Sarah), the Tuner (Daniel) and Pelican (Harry); model `eleven_multilingual_v2`. Clips were generated with `tools/voice/generate.mjs` from the ElevenLabs Creator code won at the Ultimate AI Game Hackathon (voice map: `tools/voice/voices.json`; the API key is never committed). The game plays local clips when available; missing files leave the voice channel silent, with captions and synthesized cues intact. No runtime model calls.
 
 ## Inside the build
 

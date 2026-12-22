@@ -69,11 +69,11 @@
   },
   "cue_squawk": {
     "speaker": "Pelican",
-    "text": "Squawk! Signal traced."
+    "text": "Scram! Signal's hot!"
   },
   "cue_bust": {
     "speaker": "Tuner",
-    "text": "Busted. Back on air from the call start."
+    "text": "Dead air. Back to the top."
   },
   "cue_timeout": {
     "speaker": "Tuner",

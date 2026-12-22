@@ -23,8 +23,8 @@ for (const [type, caption, expected] of [
   ['replay', 'Tape sweep / Tuner diverted', 'cue_replay_tuner'],
   ['cool', 'Signal fading / One star cleared', 'cue_cool'],
   ['cool', 'Tuner lost / Dial COLD', 'cue_cold'],
-  ['squawk', 'Pelican squawk / Signal traced', 'cue_squawk'],
-  ['bust', 'Busted / Back on air from the call start', 'cue_bust'],
+  ['squawk', "Pelican squawk / Signal's hot!", 'cue_squawk'],
+  ['bust', 'Busted / Dead air. Back to the top.', 'cue_bust'],
   ['timeout', 'Time expired / Escape restarted', 'cue_timeout'],
 ]) {
   const id = clipForEvent({ type, caption });

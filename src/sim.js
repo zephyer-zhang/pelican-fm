@@ -263,7 +263,7 @@ function updateTuners(game, events) {
     hot ||= live && gap <= 96;
   }
   if (game.contact >= CONTACT_TICKS) {
-    retryCall(game, 'bust', 'Busted / Back on air from the call start', events);
+    retryCall(game, 'bust', 'Busted / Dead air. Back to the top.', events);
     return true;
   }
   game.cool = game.wanted > 0 && !hot ? game.cool + 1 : 0;
@@ -375,7 +375,7 @@ function interact(game, keys, events) {
     if (game.buttonHeld >= BUTTON_TICKS) {
       game.flipped = true;
       addHeat(game, 2);
-      events.push({ type: 'squawk', caption: 'Pelican squawk / Signal traced' });
+      events.push({ type: 'squawk', caption: 'Pelican squawk / Signal\'s hot!' });
     }
     return false;
   }

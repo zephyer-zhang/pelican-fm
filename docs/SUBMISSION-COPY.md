@@ -1,4 +1,4 @@
-# Submission copy — Last Call on Pelican FM
+﻿# Submission copy — Last Call on Pelican FM
 
 Final copy for the Starfield Labs "Ultimate AI Game Hackathon" submission form. Paste the fields as-is; check against the recorded build (commit on `main`).
 
@@ -24,7 +24,7 @@ Everything is drawn procedurally in Canvas 2D with synthesised Web Audio; after 
 - Deterministic 60 Hz fixed-step simulation, seeded RNG streams (map / traffic / calls), replayable by seed.
 - GitHub Pages static hosting; fully playable offline after load.
 - Built with: OpenAI Codex (GPT-6.2 Sol/Astra), Codex image generation (GPT-Image), Kimi K3.1 Pro (visual polish), ElevenLabs Creator (voice clips), human direction and QA.
-- ElevenLabs: 24 pre-generated voice clips (stock voices, `eleven_multilingual_v2`, 855 characters, 58.5 s) shipped in `assets/voice/`; they play offline with no runtime model calls.
+- ElevenLabs: 24 pre-generated voice clips (stock voices, `eleven_multilingual_v2`, 839 characters, 52.2 s) shipped in `assets/voice/`; they play offline with no runtime model calls.
 - AI usage: design, code, adversarial QA and asset generation happened during production; runtime contains no AI model calls.
 
 ## Links
