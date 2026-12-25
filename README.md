@@ -58,11 +58,26 @@ This game was produced by AI coding agents under human direction:
 
 The shipped build makes **no model calls**. A seeded JavaScript rules engine picks each night's calls and city layout. Web Audio synthesizes the engine and radio cues at runtime. Artwork is drawn procedurally. See [docs/DESIGN.md](docs/DESIGN.md), [docs/P2-QA.md](docs/P2-QA.md) and [docs/P2-POLISH.md](docs/P2-POLISH.md).
 
-### Voice (ElevenLabs)
+### Voice (ElevenLabs) — the station talks back
 
-**Voice demo video (0:42):** https://youtu.be/9jlsd-pkIWM
+**Voice demo video (0:42):** https://youtu.be/9jlsd-pkIWM · **Pitch deck v2 (5 pages, PDF):** [docs/pelican-fm-slides-v2.pdf](docs/pelican-fm-slides-v2.pdf)
 
-The broadcast layer is voiced with **ElevenLabs**: 24 pre-generated MP3 clips (839 characters, 52.2 s) from the stock voice library are shipped in `assets/voice/` with a manifest. Six voices: the Night DJ (Brian), Dot (Jessica), Val (Lily), June (Sarah), the Tuner (Daniel) and Pelican (Harry); model `eleven_multilingual_v2`. Clips were generated with `tools/voice/generate.mjs` from the ElevenLabs Creator code won at the Ultimate AI Game Hackathon (voice map: `tools/voice/voices.json`; the API key is never committed). The game plays local clips when available; missing files leave the voice channel silent, with captions and synthesized cues intact. No runtime model calls.
+> *Last Call on Pelican FM* is a retro pirate-radio getaway where your coupe records six seconds of road and broadcasts a pink echo to lure the signal police. Built through a multi-agent AI coding and QA pipeline under human direction, it runs offline in any browser. Six ElevenLabs-voiced characters (late-night DJ, three callers, pursuing tuners, and a loud pelican) turn every gameplay cue into a live radio-drama broadcast layer.
+
+**The cast — 24 clips · 6 stock voices · 839 characters · 52.2 s (`eleven_multilingual_v2`)**
+
+| Role | Stock voice | What they say |
+| --- | --- | --- |
+| Night DJ | Brian (`nPczCjzI2devNBz1zQrb`) | Station ident, ratings gate, replay/tuner cues, results, outro |
+| Dot (Pier) | Jessica (`cgSgspJ2msm6clMCkdW9`) | Delivery intro and sign-off |
+| Val (Motel) | Lily (`pFZP5JQG7iQjIQuC4Bku`) | Escape / sabotage intros and sign-offs |
+| June (Works) | Sarah (`EXAVITQu4vr4xnSDxMaL`) | Escape-works intro and sign-off |
+| Signal Tuner | Daniel (`onwK4e9ZLuTAKqWW03F9`) | "Tuners inbound." · "Dead air. Back to the top." |
+| Pelican | Harry (`SOYHLrjzK2X1ezoPC6cr`) | "Scram! Signal's hot!" |
+
+**How the cast was chosen.** The first pass was reviewed by ChatGPT and Gemini; 西风 then listened to candidate takes and picked **Brian** for the Night DJ and **Harry** for the Pelican — Dot, Val, June and the Tuner stayed as cast. Gemini's two line rewrites (`cue_squawk` → "Scram! Signal's hot!" and `cue_bust` → "Dead air. Back to the top.") were adopted; everything else kept its original script. Stock voices only — no voice cloning.
+
+**How it ships.** Clips are baked once with `tools/voice/generate.mjs` (API key never committed; voice map in `tools/voice/voices.json`) from the ElevenLabs Creator code won at the Ultimate AI Game Hackathon, and ship as static MP3s in `assets/voice/` with a manifest. That means zero runtime API latency and cost, no client-side keys, and offline play after first load. If a file is missing, the voice channel fails quiet: every spoken line keeps its on-screen caption and the synthesized radio cues still play. Full casting notes and the 24-line script are in [docs/VOICE-PLAN.md](docs/VOICE-PLAN.md).
 
 ## Inside the build
 
