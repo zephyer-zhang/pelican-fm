@@ -784,7 +784,7 @@ function paintHud(ctx, game, muted, miniGround) {
   label(ctx, `${Math.round(distance(target, liveActor(game)) / 3.2)} m`, 267, 23, { align: 'right', color: YELLOW, size: 9 });
   let task = `Deliver to ${call.bay.name}`;
   let hint = game.parked ? 'Hold still to go on air' : call.intro;
-  if (call.type === 'delivery' && !game.parked && game.callTicks > 180) hint = 'Stop in the striped bay for half a second';
+  if (call.type === 'delivery' && !game.parked && game.callTicks > 450) hint = 'Stop in the striped bay for half a second';
   if (call.type === 'escape') {
     task = game.wanted ? 'Lose the tuners' : `Stop at ${call.bay.name}`;
     const seconds = Math.max(0, Math.ceil((ESCAPE_TICKS - game.callTicks) / 60));
@@ -843,7 +843,7 @@ function paintHud(ctx, game, muted, miniGround) {
   const diverted = game.tuners.some(tuner => tuner.target === 'echo');
   const reelText = game.echo ? (diverted ? 'ON AIR  /  TUNER DIVERTED' : 'ON AIR  /  ECHO PLAYING')
     : game.walker ? 'ON FOOT  /  DRIVE TO RECORD'
-      : ready ? (game.wanted ? 'PRESS R  /  SEND A DECOY' : 'READY  /  SIX SECONDS ON TAPE') : 'RECORDING  /  DRIVE TO FILL';
+      : ready ? (game.wanted ? 'PRESS R  /  SEND A DECOY' : 'TAPE FULL  /  SAVE [R] FOR TUNERS') : 'RECORDING  /  DRIVE TO FILL';
   label(ctx, reelText, 217, 338, { size: 8.5, color: game.echo || ready ? '#FF8FB9' : MUTED, weight: 700 });
 
   if (game.notice) {
@@ -957,6 +957,10 @@ export function makeView(canvas, world) {
         const flipped = (active && game.flipped) || game.playlist.some(entry => entry.button === button);
         paintBillboard(ctx, button, flipped, active && !flipped, active && !flipped ? game.buttonHeld / BUTTON_TICKS : 0);
       }
+      if (call.type === 'sabotage' && !game.flipped && game.walker && byButton(game) && !inBay(call.bay, game.player)) {
+        round(ctx, call.button.x - 50, call.button.y - 24, 100, 14, 3, '#201E22EC');
+        label(ctx, 'PARK IN BAY FIRST', call.button.x, call.button.y - 16, { align: 'center', size: 8, color: YELLOW, weight: 800 });
+      }
       if (game.callIndex === 0) paintGate(ctx, game.gates > 0);
       drawTrace(ctx, replayPath(game));
       effects.drawWorld(ctx);
@@ -979,6 +983,19 @@ export function makeView(canvas, world) {
         diamond(ctx, tuner.x, tuner.y - 17, 4, tuner.target === 'echo' ? PINK : WHITE);
       }
       if (game.echo) paintCar(ctx, game.echo, 'echo');
+      if (!game.echo && replayReady(game.tape) && game.wanted > 0 && !game.walker) {
+        const captureRadius = game.upgrade === 'aerial' ? 320 : 240;
+        const inRange = game.tuners.some(tuner => distance(tuner, game.player) <= captureRadius);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(game.player.x, game.player.y, captureRadius, 0, Math.PI * 2);
+        ctx.setLineDash([6, 6]);
+        ctx.strokeStyle = inRange ? '#FF539480' : '#FF539438';
+        ctx.lineWidth = inRange ? 1.5 : 1;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
       paintCar(ctx, game.player, 'live');
       if (game.walker) paintWalker(ctx, game.walker, true);
       paintDoorCue(ctx, game);
