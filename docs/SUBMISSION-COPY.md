@@ -31,7 +31,7 @@ Everything is drawn procedurally in Canvas 2D with synthesised Web Audio; after 
 
 - Play: https://zephyer-zhang.github.io/pelican-fm/
 - Code: https://github.com/zephyer-zhang/pelican-fm
-- Video: https://youtu.be/9jlsd-pkIWM
+- Video (full demo v2, 1:45): https://youtu.be/nTRNk5-_oZM  ·  short cut (0:42): https://youtu.be/9jlsd-pkIWM
 - Cover: `shots/cover.jpg` (1920×1080, 16:9)
 
 ## Cover image brief (done — for reference)

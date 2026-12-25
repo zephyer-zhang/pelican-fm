@@ -60,7 +60,7 @@ The shipped build makes **no model calls**. A seeded JavaScript rules engine pic
 
 ### Voice (ElevenLabs) — the station talks back
 
-**Voice demo video (0:42):** https://youtu.be/9jlsd-pkIWM · **Pitch deck v2 (5 pages, PDF):** [docs/pelican-fm-slides-v2.pdf](docs/pelican-fm-slides-v2.pdf)
+**Full demo video (1:45 — ElevenLabs voice + SFX + 87.9 FM radio mix):** https://youtu.be/nTRNk5-_oZM · **Short voice cut (0:42):** https://youtu.be/9jlsd-pkIWM · **Pitch deck v2 (5 pages, PDF):** [docs/pelican-fm-slides-v2.pdf](docs/pelican-fm-slides-v2.pdf)
 
 > *Last Call on Pelican FM* is a retro pirate-radio getaway where your coupe records six seconds of road and broadcasts a pink echo to lure the signal police. Built through a multi-agent AI coding and QA pipeline under human direction, it runs offline in any browser. Six ElevenLabs-voiced characters (late-night DJ, three callers, pursuing tuners, and a loud pelican) turn every gameplay cue into a live radio-drama broadcast layer.
 
