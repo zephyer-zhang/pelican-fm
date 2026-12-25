@@ -41,7 +41,20 @@ ElevenLabs voice library / stock voices.
 | Tuner | Daniel — Steady Broadcaster | `onwK4e9ZLuTAKqWW03F9` |
 | Pelican | Harry — Fierce Warrior | `SOYHLrjzK2X1ezoPC6cr` |
 
-24 clips / 839 characters (`mp3_44100_128`, `eleven_multilingual_v2`). Voice map: `tools/voice/voices.json`. 2026-12-22: after a three-way voice review (ChatGPT + Gemini + DSH, logged in `D:\智库\04-方法论\AI协作台.md`), 西风 picked DJ→Brian and Pelican→Harry; Val/Dot/June/Tuner unchanged; adopted Gemini's two line rewrites (`cue_squawk`, `cue_bust`); no voice cloning; no SFX layer.
+24 clips / 839 characters (`mp3_44100_128`, `eleven_multilingual_v2`). Voice map: `tools/voice/voices.json`. 2026-12-22: after a three-way voice review (ChatGPT + Gemini + DSH, logged in `D:\智库\04-方法论\AI协作台.md`), 西风 picked DJ→Brian and Pelican→Harry; Val/Dot/June/Tuner unchanged; adopted Gemini's two line rewrites (`cue_squawk`, `cue_bust`); no voice cloning.
+
+### Sound Effects, 87.9 FM Radio Filters & Ducking (2026-12-25)
+
+Approved by 西风 on 2026-12-25 to deepen the ElevenLabs broadcast layer while keeping zero runtime model calls and offline play:
+
+- **5 ElevenLabs SFX clips** generated via `tools/voice/generate-sfx.mjs` (`/v1/sound-generation`, `mp3_44100_128`, metadata in `assets/voice/sfx-manifest.json`, 15.8 s / 257,259 bytes total):
+  - `sfx_squelch.mp3` (0.5 s) — VHF mic click on Tuner cut-ins (`cue_heat`, `cue_bust`, `cue_timeout`)
+  - `sfx_tape_click.mp3` (0.6 s) — cassette play button engage on `replay`
+  - `sfx_pelican_squawk.mp3` (1.2 s) — pier loudspeaker squawk on `squawk`
+  - `sfx_tuning_static.mp3` (1.5 s) — FM dial sweep/lock on `heat`
+  - `sfx_night_radio_bed.mp3` (12.0 s loop) — subtle night-radio ambience while actively playing
+- **Per-speaker Web Audio EQ (`src/voice.js`)**: shares `sound.getContext()` and routes `createMediaElementSource(audio)` through tailored `BiquadFilterNode` chains (`Tuner` VHF bandpass, `Dot`/`Val`/`June` phone-in bandpass, `Pelican` pier PA peaking, `DJ` warm FM lowshelf). Fails quiet back to dry audio when HTTP/Web Audio is unavailable.
+- **Auto-ducking (`src/sound.js`)**: smoothly lowers Web Audio master gain from `0.55` to `0.32` while speech is active (`35 ms` attack / `180 ms` release).
 
 ## Lines (24 clips)
 

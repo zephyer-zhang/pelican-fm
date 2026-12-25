@@ -14,7 +14,7 @@ const autodrive = debug && params.get('autodrive') === '1';
 const manual = debug && params.get('manual') === '1';
 const world = createWorld(seed);
 const sound = makeSound();
-const voice = makeVoice();
+const voice = makeVoice({ onDuck: active => sound.duck(active), getContext: () => sound.getContext() });
 const view = makeView(document.getElementById('game'), world);
 const held = new Set();
 const drivingKeys = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
@@ -73,12 +73,14 @@ function beginShift(preview = false) {
   });
   demoReplay = false;
   switchTo('play');
+  if (!frozenScene) voice.setBed(true);
   ui.announce(currentCall(game).intro);
   voice.say(clipForCall(currentCall(game), 'intro'), { after: 'ident_open' });
 }
 
 function quit() {
   voice.stop();
+  voice.setBed(false);
   sound.engine(null);
   sound.setEnabled(false);
   game = null;
@@ -89,6 +91,7 @@ function accept() {
   if (mode !== 'offer') return;
   playCues(acceptCall(game));
   switchTo('play');
+  voice.setBed(true);
   ui.announce(currentCall(game).intro);
   voice.say(clipForCall(currentCall(game), 'intro'), { after: 'cue_heat' });
 }
@@ -102,6 +105,7 @@ function purchase(key) {
 function pause() {
   sound.setEnabled(false);
   voice.setEnabled(false);
+  voice.setBed(false);
   switchTo('pause');
 }
 
@@ -109,6 +113,7 @@ function resume() {
   if (!audioUnlocked) unlockAudio();
   sound.setEnabled(true);
   voice.setEnabled(true);
+  voice.setBed(true);
   switchTo('play');
 }
 
@@ -218,15 +223,22 @@ function playCues(events) {
   for (const event of events) {
     sound.cue(event);
     ui.announce(event.caption);
+    if (event.type === 'replay') voice.playSfx('sfx_tape_click', { volume: 0.45 });
+    else if (event.type === 'heat') voice.playSfx('sfx_tuning_static', { volume: 0.30 });
+    else if (event.type === 'squawk') voice.playSfx('sfx_pelican_squawk', { volume: 0.48 });
     const clip = event.type === 'ident'
       ? clipForCall(game.playlist.at(-1), 'signoff')
       : clipForEvent(event);
+    if (clip === 'cue_heat' || clip === 'cue_bust' || clip === 'cue_timeout') {
+      voice.playSfx('sfx_squelch', { volume: 0.28 });
+    }
     if (clip) voice.say(clip);
   }
 }
 
 function showIntermission() {
   sound.engine(null);
+  voice.setBed(false);
   ui[game.phase](game);
   switchTo(game.phase);
   if (game.phase === 'results') {

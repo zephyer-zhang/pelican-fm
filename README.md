@@ -54,7 +54,7 @@ This game was produced by AI coding agents under human direction:
 - **Codex image generation** — key art masters for the cover.
 - **Kimi K3.1 Pro** — visual polish pass (city rendering, vehicles, effects, HUD).
 - **DeepSeek Harness agent** — orchestration, verification, demo capture and submission packaging.
-- **ElevenLabs** — 24 pre-generated voice clips for the broadcast layer (stock voices, `eleven_multilingual_v2`).
+- **ElevenLabs** — 24 pre-generated voice clips (`eleven_multilingual_v2`) + 5 Sound Effects (`/v1/sound-generation`) for the 87.9 FM broadcast layer.
 
 The shipped build makes **no model calls**. A seeded JavaScript rules engine picks each night's calls and city layout. Web Audio synthesizes the engine and radio cues at runtime. Artwork is drawn procedurally. See [docs/DESIGN.md](docs/DESIGN.md), [docs/P2-QA.md](docs/P2-QA.md) and [docs/P2-POLISH.md](docs/P2-POLISH.md).
 
@@ -78,6 +78,8 @@ The shipped build makes **no model calls**. A seeded JavaScript rules engine pic
 **How the cast was chosen.** The first pass was reviewed by ChatGPT and Gemini; 西风 then listened to candidate takes and picked **Brian** for the Night DJ and **Harry** for the Pelican — Dot, Val, June and the Tuner stayed as cast. Gemini's two line rewrites (`cue_squawk` → "Scram! Signal's hot!" and `cue_bust` → "Dead air. Back to the top.") were adopted; everything else kept its original script. Stock voices only — no voice cloning.
 
 **How it ships.** Clips are baked once with `tools/voice/generate.mjs` (API key never committed; voice map in `tools/voice/voices.json`) from the ElevenLabs Creator code won at the Ultimate AI Game Hackathon, and ship as static MP3s in `assets/voice/` with a manifest. That means zero runtime API latency and cost, no client-side keys, and offline play after first load. If a file is missing, the voice channel fails quiet: every spoken line keeps its on-screen caption and the synthesized radio cues still play. Full casting notes and the 24-line script are in [docs/VOICE-PLAN.md](docs/VOICE-PLAN.md).
+
+**Sound Effects & 87.9 FM Radio Mix (Dec 25 upgrade).** Five additional ElevenLabs Sound Effects (`tools/voice/generate-sfx.mjs`, manifest `assets/voice/sfx-manifest.json`, 257 KB total) layer authentic station texture onto gameplay: `sfx_squelch.mp3` (VHF mic click on Tuner cut-ins), `sfx_tape_click.mp3` (cassette deck engage on REPLAY), `sfx_pelican_squawk.mp3` (outdoor pier PA alert on sabotage), `sfx_tuning_static.mp3` (FM dial lock on heat), and a subtle looping `sfx_night_radio_bed.mp3` ambience. At runtime, `src/voice.js` routes each speaker through a tailored Web Audio filter chain (Tuner VHF bandpass, callers phone-in bandpass, Pelican pier PA peaking, DJ Brian warm FM lowshelf) while `src/sound.js` smoothly ducks the engine/synth bus (`0.55 → 0.32`) whenever speech plays.
 
 ## Inside the build
 

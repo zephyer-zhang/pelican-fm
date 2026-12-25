@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "endpoint": "/v1/sound-generation",
+  "clips": {
+    "sfx_squelch": {
+      "file": "sfx_squelch.mp3",
+      "duration_seconds": 0.5,
+      "prompt_influence": 0.65,
+      "bytes": 8820,
+      "prompt": "Short analog VHF police radio squelch burst and mic key click, crisp lo-fi static tail, dry vintage handheld transceiver sound, clean start and stop, no voice."
+    },
+    "sfx_tape_click": {
+      "file": "sfx_tape_click.mp3",
+      "duration_seconds": 0.6,
+      "prompt_influence": 0.7,
+      "bytes": 10492,
+      "prompt": "Tactile vintage car dashboard cassette deck mechanical play button press and magnetic tape engage click, subtle warm analog motor whirr for half a second, close-mic foley."
+    },
+    "sfx_pelican_squawk": {
+      "file": "sfx_pelican_squawk.mp3",
+      "duration_seconds": 1.2,
+      "prompt_influence": 0.6,
+      "bytes": 20105,
+      "prompt": "Single sharp coastal pelican squawk and startled wing flap heard through an old outdoor pier loudspeaker, slight slapback echo over humid night harbor air, punchy and clear."
+    },
+    "sfx_tuning_static": {
+      "file": "sfx_tuning_static.mp3",
+      "duration_seconds": 1.5,
+      "prompt_influence": 0.65,
+      "bytes": 24702,
+      "prompt": "Analog FM radio dial sweeping rapidly across stations then locking onto a carrier signal, warm white noise static with a brief rising heterodyne whistle, retro 1980s car stereo texture."
+    },
+    "sfx_night_radio_bed": {
+      "file": "sfx_night_radio_bed.mp3",
+      "duration_seconds": 12,
+      "prompt_influence": 0.5,
+      "bytes": 193140,
+      "prompt": "Subtle seamless late-night Gulf Coast pirate FM radio background ambience, very gentle warm vinyl hiss, distant low analog synth pad drone, calm humid midnight mood, low volume underscore with plenty of headroom for spoken voice."
+    }
+  }
+}

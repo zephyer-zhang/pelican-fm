@@ -24,7 +24,7 @@ Everything is drawn procedurally in Canvas 2D with synthesised Web Audio; after 
 - Deterministic 60 Hz fixed-step simulation, seeded RNG streams (map / traffic / calls), replayable by seed.
 - GitHub Pages static hosting; fully playable offline after load.
 - Built with: OpenAI Codex (GPT-6.2 Sol/Astra), Codex image generation (GPT-Image), Kimi K3.1 Pro (visual polish), ElevenLabs Creator (voice clips), human direction and QA.
-- ElevenLabs: 24 pre-generated voice clips (stock voices, `eleven_multilingual_v2`, 839 characters, 52.2 s) shipped in `assets/voice/`; they play offline with no runtime model calls.
+- ElevenLabs: 24 pre-generated voice clips (6 stock voices, `eleven_multilingual_v2`, 839 characters, 52.2 s) + 5 Sound Effects (`/v1/sound-generation`, 15.8 s, 257 KB) shipped in `assets/voice/`; per-speaker Web Audio 87.9 FM radio EQ filters and automatic engine ducking play offline with no runtime model calls.
 - AI usage: design, code, adversarial QA and asset generation happened during production; runtime contains no AI model calls.
 
 ## Links

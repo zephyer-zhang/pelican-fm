@@ -1,3 +1,6 @@
+const BASE_GAIN = 0.55;
+const DUCK_GAIN = 0.32;
+
 export function makeSound() {
   let context;
   let master;
@@ -5,14 +8,20 @@ export function makeSound() {
   let motorGain;
   let muted = false;
   let enabled = false;
+  let ducked = false;
   let voices = 0;
+
+  function targetGain() {
+    if (muted) return 0;
+    return ducked ? DUCK_GAIN : BASE_GAIN;
+  }
 
   function unlock() {
     if (!context) {
-      if (!window.AudioContext) return;
-      context = new AudioContext();
+      if (!globalThis.window?.AudioContext) return;
+      context = new window.AudioContext();
       master = context.createGain();
-      master.gain.value = muted ? 0 : 0.55;
+      master.gain.value = targetGain();
       master.connect(context.destination);
       motor = context.createOscillator();
       motor.type = 'sawtooth';
@@ -55,8 +64,16 @@ export function makeSound() {
     setEnabled,
     setMuted(next) {
       muted = next;
-      if (context) master.gain.setTargetAtTime(muted ? 0 : 0.55, context.currentTime, 0.02);
+      if (context) master.gain.setTargetAtTime(targetGain(), context.currentTime, 0.02);
     },
+    duck(active) {
+      ducked = Boolean(active);
+      if (context) {
+        master.gain.setTargetAtTime(targetGain(), context.currentTime, ducked ? 0.035 : 0.18);
+      }
+    },
+    isDucked: () => ducked,
+    getContext: () => context,
     engine(speed) {
       if (!context || !enabled) return;
       if (speed === null) {

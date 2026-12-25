@@ -25,12 +25,62 @@ export function resultClip(grade) {
   return ['gold', 'silver', 'bronze'].includes(name) ? `results_${name}` : null;
 }
 
-export function makeVoice() {
+export function speakerProfile(speaker) {
+  if (speaker === 'Tuner') {
+    return [
+      { type: 'highpass', frequency: 450, Q: 0.7 },
+      { type: 'bandpass', frequency: 1450, Q: 1.35 },
+    ];
+  }
+  if (speaker === 'Dot' || speaker === 'Val' || speaker === 'June') {
+    return [
+      { type: 'highpass', frequency: 320, Q: 0.7 },
+      { type: 'bandpass', frequency: 1550, Q: 0.85 },
+    ];
+  }
+  if (speaker === 'Pelican') {
+    return [
+      { type: 'highpass', frequency: 280, Q: 0.7 },
+      { type: 'peaking', frequency: 1900, gain: 4.0, Q: 1.0 },
+    ];
+  }
+  return [
+    { type: 'lowshelf', frequency: 220, gain: 2.5 },
+    { type: 'lowpass', frequency: 9500, Q: 0.7 },
+  ];
+}
+
+export function makeVoice({ onDuck, getContext, radioEq = true } = {}) {
   let ready;
   let clips;
   let current;
+  let bed;
   let enabled = false;
   let muted = false;
+
+  function setDucked(active) {
+    try { onDuck?.(Boolean(active)); } catch {}
+  }
+
+  function attachRadioEq(audio, speaker) {
+    if (!radioEq) return false;
+    const ctx = getContext?.();
+    if (!ctx || typeof ctx.createMediaElementSource !== 'function') return false;
+    if (!String(location?.href || '').startsWith('http')) return false;
+    const source = ctx.createMediaElementSource(audio);
+    let node = source;
+    for (const stage of speakerProfile(speaker)) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = stage.type;
+      filter.frequency.value = stage.frequency;
+      if (stage.Q !== undefined && filter.Q) filter.Q.value = stage.Q;
+      if (stage.gain !== undefined && filter.gain) filter.gain.value = stage.gain;
+      node.connect(filter);
+      node = filter;
+    }
+    node.connect(ctx.destination);
+    return true;
+  }
 
   async function load() {
     try {
@@ -44,7 +94,10 @@ export function makeVoice() {
         if (!/^\w+$/.test(id) || clip.file !== `${id}.mp3`) return;
         if (typeof clip.speaker !== 'string' || !clip.speaker.trim()) return;
         if (typeof clip.text !== 'string' || !clip.text.trim()) return;
-        files.set(id, new URL(clip.file, url).href);
+        files.set(id, {
+          url: new URL(clip.file, url).href,
+          speaker: clip.speaker.trim(),
+        });
       }
       if (files.size) clips = files;
     } catch {
@@ -55,6 +108,7 @@ export function makeVoice() {
   function stop() {
     const audio = current?.audio;
     current = null;
+    setDucked(false);
     try { audio?.pause(); } catch {}
   }
 
@@ -62,15 +116,22 @@ export function makeVoice() {
     if (current !== line) return;
     current = null;
     if (line.next) say(line.next);
+    else setDucked(false);
   }
 
   async function play(line) {
     try {
       if (!enabled || muted || document.hidden) return;
+      if (!line.eqChecked) {
+        line.eqChecked = true;
+        try { line.eqRouted = attachRadioEq(line.audio, line.speaker); } catch {}
+      }
+      setDucked(true);
       await line.audio.play();
     } catch (error) {
       // Pausing can reject an in-flight play(). Keep the line for resume.
       if (enabled && error?.name !== 'AbortError') finish(line);
+      else setDucked(false);
     }
   }
 
@@ -89,14 +150,42 @@ export function makeVoice() {
     if (current !== line) return;
     try {
       if (!clips?.has(id) || document.hidden) return finish(line);
-      const audio = new Audio(clips.get(id));
+      const entry = clips.get(id);
+      const audio = new Audio(entry.url);
       line.audio = audio;
+      line.speaker = entry.speaker;
       audio.volume = 0.9;
       audio.onended = audio.onerror = () => finish(line);
       play(line);
     } catch {
       finish(line);
     }
+  }
+
+  function playSfx(id, { volume = 0.42 } = {}) {
+    if (!enabled || muted || globalThis.document?.hidden || !/^\w+$/.test(id || '')) return;
+    try {
+      const url = new URL(`assets/voice/${id}.mp3`, location.href).href;
+      const fx = new Audio(url);
+      fx.volume = volume;
+      fx.play().catch(() => {});
+    } catch {}
+  }
+
+  function setBed(active, { id = 'sfx_night_radio_bed', volume = 0.12 } = {}) {
+    if (!active || !enabled || muted || globalThis.document?.hidden) {
+      try { bed?.pause(); } catch {}
+      return;
+    }
+    try {
+      if (!bed) {
+        const url = new URL(`assets/voice/${id}.mp3`, location.href).href;
+        bed = new Audio(url);
+        bed.loop = true;
+      }
+      bed.volume = volume;
+      bed.play().catch(() => {});
+    } catch {}
   }
 
   return {
@@ -108,6 +197,10 @@ export function makeVoice() {
     setEnabled(next) {
       if (enabled === next) return;
       enabled = next;
+      if (!enabled) {
+        setDucked(false);
+        try { bed?.pause(); } catch {}
+      }
       if (!current?.audio) return;
       if (enabled) play(current);
       else {
@@ -116,9 +209,14 @@ export function makeVoice() {
     },
     setMuted(next) {
       muted = next;
-      if (muted) stop();
+      if (muted) {
+        stop();
+        try { bed?.pause(); } catch {}
+      }
     },
     say,
+    playSfx,
+    setBed,
     stop,
     isAvailable: () => !!clips,
   };
