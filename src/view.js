@@ -985,16 +985,28 @@ export function makeView(canvas, world) {
       if (game.echo) paintCar(ctx, game.echo, 'echo');
       if (!game.echo && replayReady(game.tape) && game.wanted > 0 && !game.walker) {
         const captureRadius = game.upgrade === 'aerial' ? 320 : 240;
-        const inRange = game.tuners.some(tuner => distance(tuner, game.player) <= captureRadius);
+        let best = captureRadius;
+        let lock = null;
+        for (const tuner of game.tuners) {
+          const gap = distance(tuner, game.player);
+          if (gap > best || (gap === best && lock)) continue;
+          best = gap;
+          lock = tuner;
+        }
         ctx.save();
         ctx.beginPath();
         ctx.arc(game.player.x, game.player.y, captureRadius, 0, Math.PI * 2);
         ctx.setLineDash([6, 6]);
-        ctx.strokeStyle = inRange ? '#FF539480' : '#FF539438';
-        ctx.lineWidth = inRange ? 1.5 : 1;
+        ctx.strokeStyle = lock ? '#FF539480' : '#FF539438';
+        ctx.lineWidth = lock ? 1.5 : 1;
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
+        if (lock) {
+          const pulse = 14 + Math.sin(game.ticks * 0.25) * 2;
+          arc(ctx, lock.x, lock.y, pulse, 1, '#FF5394B8', 1.5);
+          diamond(ctx, lock.x, lock.y - 23, 3.5, PINK);
+        }
       }
       paintCar(ctx, game.player, 'live');
       if (game.walker) paintWalker(ctx, game.walker, true);

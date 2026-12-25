@@ -27,27 +27,39 @@ export function resultClip(grade) {
 
 export function speakerProfile(speaker) {
   if (speaker === 'Tuner') {
-    return [
-      { type: 'highpass', frequency: 450, Q: 0.7 },
-      { type: 'bandpass', frequency: 1450, Q: 1.35 },
-    ];
+    return {
+      makeup: 1.85,
+      stages: [
+        { type: 'highpass', frequency: 450, Q: 0.7 },
+        { type: 'bandpass', frequency: 1450, Q: 1.35 },
+      ],
+    };
   }
   if (speaker === 'Dot' || speaker === 'Val' || speaker === 'June') {
-    return [
-      { type: 'highpass', frequency: 320, Q: 0.7 },
-      { type: 'bandpass', frequency: 1550, Q: 0.85 },
-    ];
+    return {
+      makeup: 1.55,
+      stages: [
+        { type: 'highpass', frequency: 320, Q: 0.7 },
+        { type: 'bandpass', frequency: 1550, Q: 0.85 },
+      ],
+    };
   }
   if (speaker === 'Pelican') {
-    return [
-      { type: 'highpass', frequency: 280, Q: 0.7 },
-      { type: 'peaking', frequency: 1900, gain: 4.0, Q: 1.0 },
-    ];
+    return {
+      makeup: 1.15,
+      stages: [
+        { type: 'highpass', frequency: 280, Q: 0.7 },
+        { type: 'peaking', frequency: 1900, gain: 4.0, Q: 1.0 },
+      ],
+    };
   }
-  return [
-    { type: 'lowshelf', frequency: 220, gain: 2.5 },
-    { type: 'lowpass', frequency: 9500, Q: 0.7 },
-  ];
+  return {
+    makeup: 1.0,
+    stages: [
+      { type: 'lowshelf', frequency: 220, gain: 2.5 },
+      { type: 'lowpass', frequency: 9500, Q: 0.7 },
+    ],
+  };
 }
 
 export function makeVoice({ onDuck, getContext, radioEq = true } = {}) {
@@ -55,11 +67,34 @@ export function makeVoice({ onDuck, getContext, radioEq = true } = {}) {
   let clips;
   let current;
   let bed;
+  let bedId = 'sfx_night_radio_bed';
+  let bedBaseVolume = 0.12;
+  let bedWanted = false;
+  let ducked = false;
   let enabled = false;
   let muted = false;
 
+  function syncBed() {
+    const shouldPlay = bedWanted && enabled && !muted && !globalThis.document?.hidden;
+    if (!shouldPlay) {
+      try { bed?.pause(); } catch {}
+      return;
+    }
+    try {
+      if (!bed) {
+        const url = new URL(`assets/voice/${bedId}.mp3`, location.href).href;
+        bed = new Audio(url);
+        bed.loop = true;
+      }
+      bed.volume = ducked ? Math.min(0.05, bedBaseVolume) : bedBaseVolume;
+      bed.play().catch(() => {});
+    } catch {}
+  }
+
   function setDucked(active) {
-    try { onDuck?.(Boolean(active)); } catch {}
+    ducked = Boolean(active);
+    try { onDuck?.(ducked); } catch {}
+    if (bed) syncBed();
   }
 
   function attachRadioEq(audio, speaker) {
@@ -67,9 +102,10 @@ export function makeVoice({ onDuck, getContext, radioEq = true } = {}) {
     const ctx = getContext?.();
     if (!ctx || typeof ctx.createMediaElementSource !== 'function') return false;
     if (!String(location?.href || '').startsWith('http')) return false;
+    const profile = speakerProfile(speaker);
     const source = ctx.createMediaElementSource(audio);
     let node = source;
-    for (const stage of speakerProfile(speaker)) {
+    for (const stage of profile.stages) {
       const filter = ctx.createBiquadFilter();
       filter.type = stage.type;
       filter.frequency.value = stage.frequency;
@@ -77,6 +113,12 @@ export function makeVoice({ onDuck, getContext, radioEq = true } = {}) {
       if (stage.gain !== undefined && filter.gain) filter.gain.value = stage.gain;
       node.connect(filter);
       node = filter;
+    }
+    if (typeof ctx.createGain === 'function' && profile.makeup !== 1) {
+      const makeup = ctx.createGain();
+      makeup.gain.value = profile.makeup;
+      node.connect(makeup);
+      node = makeup;
     }
     node.connect(ctx.destination);
     return true;
@@ -173,34 +215,24 @@ export function makeVoice({ onDuck, getContext, radioEq = true } = {}) {
   }
 
   function setBed(active, { id = 'sfx_night_radio_bed', volume = 0.12 } = {}) {
-    if (!active || !enabled || muted || globalThis.document?.hidden) {
-      try { bed?.pause(); } catch {}
-      return;
-    }
-    try {
-      if (!bed) {
-        const url = new URL(`assets/voice/${id}.mp3`, location.href).href;
-        bed = new Audio(url);
-        bed.loop = true;
-      }
-      bed.volume = volume;
-      bed.play().catch(() => {});
-    } catch {}
+    bedWanted = Boolean(active);
+    if (id && /^\w+$/.test(id)) bedId = id;
+    bedBaseVolume = volume;
+    syncBed();
   }
 
   return {
     unlock() {
       enabled = true;
       ready ??= load();
+      syncBed();
       return ready;
     },
     setEnabled(next) {
       if (enabled === next) return;
       enabled = next;
-      if (!enabled) {
-        setDucked(false);
-        try { bed?.pause(); } catch {}
-      }
+      if (!enabled) setDucked(false);
+      syncBed();
       if (!current?.audio) return;
       if (enabled) play(current);
       else {
@@ -209,14 +241,13 @@ export function makeVoice({ onDuck, getContext, radioEq = true } = {}) {
     },
     setMuted(next) {
       muted = next;
-      if (muted) {
-        stop();
-        try { bed?.pause(); } catch {}
-      }
+      if (muted) stop();
+      syncBed();
     },
     say,
     playSfx,
     setBed,
+    syncBed,
     stop,
     isAvailable: () => !!clips,
   };

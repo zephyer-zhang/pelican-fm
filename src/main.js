@@ -193,6 +193,7 @@ document.addEventListener('visibilitychange', () => {
     lostFocus();
     if (mode !== 'pause') voice.stop();
   }
+  voice.syncBed?.();
 });
 
 function getInputs() {

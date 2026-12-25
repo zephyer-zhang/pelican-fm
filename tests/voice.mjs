@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { makeCall, shiftGrade } from '../src/calls.js';
-import { clipForCall, clipForEvent, makeVoice, resultClip } from '../src/voice.js';
+import { clipForCall, clipForEvent, makeVoice, resultClip, speakerProfile } from '../src/voice.js';
 
 const readJson = async path => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
 const manifest = await readJson('../assets/voice/manifest.json');
@@ -125,3 +125,53 @@ voice.stop();
 await pending;
 assert.equal(played.length, 7);
 console.log('PASS results priority and cancellation before playback');
+
+// Verify 5 ElevenLabs SFX files & manifest, speaker EQ makeup gain, ducking, and bed mute/unmute lifecycle.
+const sfxManifest = await readJson('../assets/voice/sfx-manifest.json');
+assert.equal(sfxManifest.version, 1);
+for (const [id, entry] of Object.entries(sfxManifest.clips)) {
+  assert.equal(entry.file, `${id}.mp3`);
+  const info = await stat(new URL(`../assets/voice/${entry.file}`, import.meta.url));
+  assert.ok(info.size > 2000, `${entry.file} looks too small: ${info.size}`);
+}
+assert.equal(Object.keys(sfxManifest.clips).length, 5);
+for (const speaker of ['DJ', 'Dot', 'Val', 'June', 'Tuner', 'Pelican']) {
+  const profile = speakerProfile(speaker);
+  assert.ok(Array.isArray(profile.stages) && profile.stages.length >= 2);
+  assert.ok(profile.makeup >= 1);
+}
+assert.ok(speakerProfile('Tuner').makeup > speakerProfile('DJ').makeup);
+
+const duckEvents = [];
+const bedCalls = [];
+const prevAudio = globalThis.Audio;
+globalThis.Audio = class {
+  constructor(url) { this.url = url; this.loop = false; this.volume = 1; }
+  pause() { this.paused = true; if (this.loop) bedCalls.push(['pause', this.volume]); }
+  async play() {
+    this.paused = false;
+    if (this.loop) bedCalls.push(['play', this.volume]);
+  }
+};
+const eqVoice = makeVoice({ onDuck: active => duckEvents.push(active) });
+await eqVoice.unlock();
+eqVoice.setBed(true);
+assert.deepEqual(bedCalls.at(-1), ['play', 0.12]);
+await eqVoice.say('ident_open');
+assert.equal(duckEvents.at(-1), true);
+assert.deepEqual(bedCalls.at(-1), ['play', 0.05]);
+eqVoice.setMuted(true);
+assert.equal(duckEvents.at(-1), false);
+assert.equal(bedCalls.at(-1)[0], 'pause');
+eqVoice.setMuted(false);
+assert.deepEqual(bedCalls.at(-1), ['play', 0.12]);
+globalThis.document.hidden = true;
+eqVoice.syncBed();
+assert.equal(bedCalls.at(-1)[0], 'pause');
+globalThis.document.hidden = false;
+eqVoice.syncBed();
+assert.deepEqual(bedCalls.at(-1), ['play', 0.12]);
+eqVoice.setBed(false);
+assert.equal(bedCalls.at(-1)[0], 'pause');
+globalThis.Audio = prevAudio;
+console.log('PASS SFX manifest (5 files), speaker EQ makeup, ducking and bed mute/visibility sync');
